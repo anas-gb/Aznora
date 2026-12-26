@@ -66,13 +66,17 @@ def _apply_operation(save: dict[str, Any], migration: dict[str, Any]) -> None:
         parent, key = _path_parent(save, path, create=False)
         if key not in parent:
             return
-        value = parent[key]
-        if isinstance(value, str):
-            parent[key] = mapping.get(value, value)
-        elif isinstance(value, list):
-            parent[key] = [mapping.get(item, item) if isinstance(item, str) else item for item in value]
-        else:
-            raise SaveMigrationError(f"remap_id target must be a string or string array: {path!r}")
+
+        def remap(value: Any) -> Any:
+            if isinstance(value, str):
+                return mapping.get(value, value)
+            if isinstance(value, list):
+                return [remap(item) for item in value]
+            if isinstance(value, dict):
+                return {field: remap(item) for field, item in value.items()}
+            return value
+
+        parent[key] = remap(parent[key])
         return
 
     if operation == "split_inventory_stack":
