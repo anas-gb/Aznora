@@ -1,0 +1,80 @@
+{
+  "schema_version": "2.0.0",
+  "id": "wld_horizon_bay",
+  "name": "Horizon Bay",
+  "world_seed": 20261225,
+  "grid": {
+    "region_size_m": 1024,
+    "cell_size_m": 128,
+    "sector_size_m": 32,
+    "origin_offset": { "x": 0.0, "y": 0.0, "z": 0.0 }
+  },
+  "streaming_rings_m": {
+    "sector": { "active_radius_m": 96, "prefetch_radius_m": 160 },
+    "cell": { "active_radius_m": 384, "prefetch_radius_m": 640 },
+    "region_hlod": { "active_radius_m": 4096, "prefetch_radius_m": 6144 },
+    "unload_margin_m": 64,
+    "max_async_io_mb_s": 2400
+  },
+  "hlod_levels": [
+    { "level": 0, "min_distance_m": 0, "max_triangles_per_cell": 250000, "texture_resolution_px": 2048, "impostor_billboards": false },
+    { "level": 1, "min_distance_m": 300, "max_triangles_per_cell": 60000, "texture_resolution_px": 1024, "impostor_billboards": false },
+    { "level": 2, "min_distance_m": 1000, "max_triangles_per_cell": 12000, "texture_resolution_px": 512, "impostor_billboards": true },
+    { "level": 3, "min_distance_m": 2500, "max_triangles_per_cell": 2500, "texture_resolution_px": 256, "impostor_billboards": true }
+  ],
+  "residency_budgets_mb": {
+    "static_geometry_vram": 768,
+    "textures_vram": 1536,
+    "hlod_vram": 256,
+    "audio_ram": 256,
+    "nav_and_physics_ram": 384
+  },
+  "regions": [
+    {
+      "id": "rgn_veridian_core",
+      "name": "Veridian Core",
+      "bounds": {
+        "min": { "x": -2048, "y": -100, "z": -2048 },
+        "max": { "x": 2048, "y": 800, "z": 2048 }
+      },
+      "biome_id": "bio_neon_coast",
+      "controlling_faction_id": "fac_aegis_pd",
+      "sea_level_m": 0.0,
+      "interior_portals_enabled": true,
+      "always_resident": true,
+      "tags": ["skyline", "coastal", "dense_traffic"]
+    },
+    {
+      "id": "rgn_solstice_docks",
+      "name": "Solstice Industrial Docks",
+      "bounds": {
+        "min": { "x": 2048, "y": -100, "z": -2048 },
+        "max": { "x": 6144, "y": 600, "z": 2048 }
+      },
+      "biome_id": "bio_harbor_industrial",
+      "controlling_faction_id": "fac_crimson_syndicate",
+      "sea_level_m": 0.0,
+      "interior_portals_enabled": true,
+      "always_resident": false,
+      "tags": ["port", "warehouses", "heist_zone"]
+    }
+  ],
+  "interior_portals": [
+    {
+      "id": "int_kestrel_garage",
+      "region_id": "rgn_veridian_core",
+      "location_id": "loc_kestrel_safehouse",
+      "entry_position": { "x": 142.5, "y": 4.0, "z": -88.2 },
+      "portal_width_m": 6.5,
+      "portal_height_m": 3.8,
+      "seamless_drive_in": true,
+      "max_interior_cells": 4
+    }
+  ],
+  "provenance": {
+    "author_type": "ai_assisted",
+    "generator": "aznora_bootstrap",
+    "ai_disclosure_category": "pre_generated_data",
+    "reviewed": true
+  }
+}

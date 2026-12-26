@@ -1,0 +1,107 @@
+{
+  "schema_version": "2.0.0",
+  "id": "wld_horizon_bay",
+  "seed": 20261225,
+  "biomes": [
+    {
+      "id": "bio_neon_coast",
+      "name": "Neon Coastal Metropolis",
+      "surface_type": "urban_asphalt",
+      "elevation_range_m": [0, 120],
+      "foliage_density": 0.25,
+      "wetness_base": 0.35,
+      "dust_base": 0.1,
+      "ambient_audio_tag": "city_ocean_breeze"
+    },
+    {
+      "id": "bio_harbor_industrial",
+      "name": "Harbor Industrial Flats",
+      "surface_type": "neon_industrial",
+      "elevation_range_m": [0, 45],
+      "foliage_density": 0.08,
+      "wetness_base": 0.45,
+      "dust_base": 0.3,
+      "ambient_audio_tag": "port_cranes_foghorn"
+    }
+  ],
+  "districts": [
+    {
+      "id": "dst_downtown_spire",
+      "name": "Downtown Spire",
+      "region_id": "rgn_veridian_core",
+      "zoning": "downtown_commercial",
+      "center": { "x": 120, "y": 4, "z": -60 },
+      "radius_m": 1200,
+      "building_height_range_m": [35, 320],
+      "block_density": 0.92,
+      "enterable_interior_ratio": 0.35,
+      "law_response_multiplier": 1.6,
+      "controlling_faction_id": "fac_aegis_pd",
+      "style_accent_hex": "#22D3EE",
+      "radio_signal_strength": 1.0
+    },
+    {
+      "id": "dst_neon_pier",
+      "name": "Neon Pier Market",
+      "region_id": "rgn_solstice_docks",
+      "zoning": "neon_market",
+      "center": { "x": 2850, "y": 2, "z": 180 },
+      "radius_m": 950,
+      "building_height_range_m": [12, 85],
+      "block_density": 0.78,
+      "enterable_interior_ratio": 0.4,
+      "law_response_multiplier": 0.7,
+      "controlling_faction_id": "fac_crimson_syndicate",
+      "style_accent_hex": "#E879F9",
+      "radio_signal_strength": 0.85
+    }
+  ],
+  "road_network": {
+    "lane_width_m": 3.7,
+    "sidewalk_width_m": 3.2,
+    "traffic_signal_density": 0.65,
+    "rail_lines_enabled": true,
+    "arterials": [
+      {
+        "id": "hwy_pacific_ring",
+        "road_class": "highway",
+        "lanes": 6,
+        "speed_limit_kmh": 140,
+        "bidirectional": true,
+        "control_points": [
+          { "x": -1800, "y": 12, "z": -400 },
+          { "x": 120, "y": 14, "z": -120 },
+          { "x": 2850, "y": 10, "z": 220 },
+          { "x": 4600, "y": 8, "z": 900 }
+        ]
+      }
+    ]
+  },
+  "atmosphere": {
+    "day_length_real_minutes": 48,
+    "start_time_hours": 19.5,
+    "volumetric_clouds": true,
+    "dynamic_wetness": true,
+    "weather_states": [
+      { "id": "clear", "weight": 0.45, "visibility_m": 15000, "road_grip_multiplier": 1.0, "fog_density": 0.04, "wind_speed_mps": 3.5 },
+      { "id": "light_rain", "weight": 0.30, "visibility_m": 6000, "road_grip_multiplier": 0.72, "fog_density": 0.14, "wind_speed_mps": 8.0 },
+      { "id": "storm", "weight": 0.15, "visibility_m": 2200, "road_grip_multiplier": 0.55, "fog_density": 0.32, "wind_speed_mps": 19.0 },
+      { "id": "neon_smog", "weight": 0.10, "visibility_m": 3800, "road_grip_multiplier": 0.95, "fog_density": 0.28, "wind_speed_mps": 2.0 }
+    ]
+  },
+  "override_locks": [
+    {
+      "lock_guid": "11111111-2222-3333-4444-555555555555",
+      "target_type": "landmark",
+      "district_id": "dst_downtown_spire",
+      "position": { "x": 142.5, "y": 4.0, "z": -88.2 },
+      "reason": "Hand-crafted Kestrel Safehouse with seamless drive-in garage."
+    }
+  ],
+  "provenance": {
+    "author_type": "ai_assisted",
+    "generator": "aznora_bootstrap",
+    "ai_disclosure_category": "pre_generated_data",
+    "reviewed": true
+  }
+}

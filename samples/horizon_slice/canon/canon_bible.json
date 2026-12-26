@@ -1,0 +1,102 @@
+{
+  "schema_version": "2.0.0",
+  "id": "wld_horizon_bay",
+  "world_name": "Horizon Bay",
+  "current_year": 2031,
+  "tone_keywords": ["neo-noir", "coastal-heist", "elemental-cyber", "high-stakes"],
+  "immutable_rules": [
+    {
+      "id": "rul_no_resurrection",
+      "title": "Permanent Death Rule",
+      "statement": "Named human characters who suffer a permanent canon death cannot reappear alive in later timeline orders without an explicit flashback marker.",
+      "enforcement": "hard_reject",
+      "applies_to_tags": ["canon", "narrative"]
+    }
+  ],
+  "locations": [
+    {
+      "id": "loc_kestrel_safehouse",
+      "name": "Kestrel Underground Garage",
+      "district_id": "dst_downtown_spire",
+      "position": { "x": 142.5, "y": 4.0, "z": -88.2 },
+      "canon_status": "intact",
+      "summary": "Hidden drive-in garage and tactical HQ beneath Veridian Core."
+    },
+    {
+      "id": "loc_pier_warehouse",
+      "name": "Pier 9 Container Depot",
+      "district_id": "dst_neon_pier",
+      "position": { "x": 2910.0, "y": 2.5, "z": 215.0 },
+      "canon_status": "restricted",
+      "summary": "Crimson Syndicate smuggling hub overlooking the eastern bay."
+    }
+  ],
+  "timeline_events": [
+    {
+      "id": "evt_pier_deal_start",
+      "order_index": 10,
+      "timestamp_label": "Day 1 - 21:00",
+      "title": "Pier 9 Rendezvous",
+      "summary": "Kaito and Nova meet harbor broker Marcus Vane to acquire encrypted Aegis transit keys.",
+      "location_id": "loc_pier_warehouse",
+      "involved_factions": ["fac_kestrel_crew", "fac_crimson_syndicate"],
+      "involved_characters": ["chr_kaito_ren", "chr_nova_vega", "chr_marcus_vane"],
+      "state_mutations": []
+    },
+    {
+      "id": "evt_vane_betrayal_death",
+      "order_index": 30,
+      "timestamp_label": "Day 3 - 02:15",
+      "title": "Fall of Marcus Vane",
+      "summary": "During the Syndicate crackdown at Pier 9, Marcus Vane is permanently killed protecting the cipher vault.",
+      "location_id": "loc_pier_warehouse",
+      "involved_factions": ["fac_crimson_syndicate", "fac_aegis_pd"],
+      "involved_characters": ["chr_marcus_vane", "chr_kaito_ren"],
+      "state_mutations": [
+        {
+          "entity_id": "chr_marcus_vane",
+          "new_status": "dead",
+          "permanent": true,
+          "note": "Permanent death used by anti-hallucination validator."
+        }
+      ]
+    }
+  ],
+  "entity_registry": [
+    {
+      "character_id": "chr_kaito_ren",
+      "current_status": "alive",
+      "last_known_location_id": "loc_kestrel_safehouse",
+      "knowledge_boundaries": ["Knows Aegis vault codes", "Unaware of Syndicate mole inside city hall"],
+      "canon_notes": "Co-lead of Kestrel Crew."
+    },
+    {
+      "character_id": "chr_nova_vega",
+      "current_status": "alive",
+      "last_known_location_id": "loc_kestrel_safehouse",
+      "knowledge_boundaries": ["Knows coastal escape routes"],
+      "canon_notes": "Lead wheelwoman and systems hacker."
+    },
+    {
+      "character_id": "chr_marcus_vane",
+      "current_status": "dead",
+      "death_event_id": "evt_vane_betrayal_death",
+      "last_known_location_id": "loc_pier_warehouse",
+      "knowledge_boundaries": ["Knew harbor manifest routes prior to Day 3"],
+      "canon_notes": "Dies permanently at timeline_order 30."
+    }
+  ],
+  "faction_conflicts": [
+    {
+      "faction_a": "fac_aegis_pd",
+      "faction_b": "fac_crimson_syndicate",
+      "status": "active_war",
+      "summary": "Escalating harbor enforcement raids across Solstice Docks."
+    }
+  ],
+  "provenance": {
+    "author_type": "human",
+    "ai_disclosure_category": "none",
+    "reviewed": true
+  }
+}

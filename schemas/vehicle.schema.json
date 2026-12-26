@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aznora.engine/schemas/vehicle.schema.json",
+  "title": "Aznora Vehicle & Mobility Specification",
+  "description": "Modular Jolt-ready vehicle dynamics (cars, bikes, trucks, boats, helicopters, aircraft), suspension, drivetrain, seats, deformation zones, and radio hooks.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "name",
+    "vehicle_class",
+    "handling_preset",
+    "gltf_path",
+    "mass_kg",
+    "top_speed_kmh",
+    "drivetrain",
+    "suspension",
+    "seats",
+    "damage_zones",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": { "$ref": "common.schema.json#/$defs/semver" },
+    "id": { "$ref": "common.schema.json#/$defs/id_vehicle" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "vehicle_class": { "type": "string", "enum": ["car", "motorcycle", "truck", "suv", "boat", "helicopter", "aircraft", "mech"] },
+    "handling_preset": { "type": "string", "enum": ["arcade", "sim_cade", "realistic", "anime_drift", "heavy_armored"] },
+    "gltf_path": { "$ref": "common.schema.json#/$defs/asset_path" },
+    "faction_id": { "$ref": "common.schema.json#/$defs/id_faction" },
+    "mass_kg": { "type": "number", "minimum": 50, "maximum": 200000 },
+    "center_of_mass_offset_m": { "$ref": "common.schema.json#/$defs/lwc_vec3" },
+    "top_speed_kmh": { "type": "number", "minimum": 10, "maximum": 1200 },
+    "zero_to_100_kmh_sec": { "type": "number", "minimum": 0.8, "maximum": 60 },
+    "drivetrain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["layout", "peak_torque_nm", "gears", "boost_multiplier"],
+      "properties": {
+        "layout": { "type": "string", "enum": ["fwd", "rwd", "awd", "electric_quad", "propeller", "twin_turbine", "thruster"] },
+        "peak_torque_nm": { "type": "number", "minimum": 20, "maximum": 50000 },
+        "gears": { "type": "integer", "minimum": 1, "maximum": 12 },
+        "boost_multiplier": { "type": "number", "minimum": 1.0, "maximum": 3.0 },
+        "handbrake_drift_factor": { "type": "number", "minimum": 0.0, "maximum": 2.0 }
+      }
+    },
+    "suspension": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["wheel_count", "travel_m", "stiffness", "damping", "tire_grip_asphalt", "tire_grip_wet"],
+      "properties": {
+        "wheel_count": { "type": "integer", "minimum": 0, "maximum": 16 },
+        "travel_m": { "type": "number", "minimum": 0.0, "maximum": 2.0 },
+        "stiffness": { "type": "number", "minimum": 0.0, "maximum": 200.0 },
+        "damping": { "type": "number", "minimum": 0.0, "maximum": 50.0 },
+        "tire_grip_asphalt": { "type": "number", "minimum": 0.0, "maximum": 5.0 },
+        "tire_grip_wet": { "type": "number", "minimum": 0.0, "maximum": 5.0 }
+      }
+    },
+    "seats": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["slot_index", "role", "entry_socket", "allow_drive_by"],
+        "properties": {
+          "slot_index": { "type": "integer", "minimum": 0, "maximum": 15 },
+          "role": { "type": "string", "enum": ["driver", "passenger", "gunner", "rear_passenger", "pilot"] },
+          "entry_socket": { "$ref": "common.schema.json#/$defs/tag" },
+          "allow_drive_by": { "type": "boolean" }
+        }
+      }
+    },
+    "damage_zones": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["zone", "hp", "deformable"],
+        "properties": {
+          "zone": { "type": "string", "enum": ["chassis", "front_bumper", "rear_bumper", "engine", "fuel_tank", "glass", "tires", "rotors"] },
+          "hp": { "type": "number", "minimum": 1 },
+          "deformable": { "type": "boolean" },
+          "critical_on_zero": { "type": "boolean", "default": false }
+        }
+      }
+    },
+    "default_radio_station_id": { "$ref": "common.schema.json#/$defs/id_radio" },
+    "spawn_as_traffic": { "type": "boolean", "default": false },
+    "law_dispatch_tier": { "type": "integer", "minimum": 0, "maximum": 6 },
+    "provenance": { "$ref": "common.schema.json#/$defs/provenance" }
+  }
+}

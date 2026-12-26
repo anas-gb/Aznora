@@ -1,0 +1,28 @@
+{
+  "schema_version": "2.0.0",
+  "id": "prj_horizon_slice",
+  "pack_id": "pak_base_vertical_slice",
+  "title": "Horizon Verdict — Base Release",
+  "requires_base_version": "2.0.0",
+  "save_schema_version": 2,
+  "migrations": [
+    {
+      "from_version": 1,
+      "to_version": 2,
+      "operation": "add_field_default",
+      "target_path": "player.garage.owned_vehicles",
+      "description": "Initialize garage inventory array for v1 saves upgrading to open-world vehicle persistence."
+    }
+  ],
+  "procedural_endgame": {
+    "enabled": true,
+    "modes": ["boss_rush", "daily_heists", "street_races", "tower_abyss"],
+    "rotation_days": 14,
+    "max_difficulty_tier": 12
+  },
+  "provenance": {
+    "author_type": "human",
+    "ai_disclosure_category": "none",
+    "reviewed": true
+  }
+}

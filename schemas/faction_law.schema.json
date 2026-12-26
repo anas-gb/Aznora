@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aznora.engine/schemas/faction_law.schema.json",
+  "title": "Aznora Factions, Crime & Wanted/Heat System",
+  "description": "Data-driven systemic sandbox engine governing faction diplomacy, reputation, witness detection, wanted escalation, and response unit dispatch.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "factions",
+    "relations",
+    "crime_rules",
+    "heat_tiers",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": { "$ref": "common.schema.json#/$defs/semver" },
+    "id": { "$ref": "common.schema.json#/$defs/id_world" },
+    "factions": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "archetype", "is_law_authority", "color_hex"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id_faction" },
+          "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "archetype": { "type": "string", "enum": ["government_law", "megacorp", "street_syndicate", "rebel_cell", "civilian_guild", "player_crew"] },
+          "is_law_authority": { "type": "boolean" },
+          "color_hex": { "$ref": "common.schema.json#/$defs/color_hex" },
+          "home_district_id": { "$ref": "common.schema.json#/$defs/id_district" }
+        }
+      }
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["faction_a", "faction_b", "attitude", "standing_score"],
+        "properties": {
+          "faction_a": { "$ref": "common.schema.json#/$defs/id_faction" },
+          "faction_b": { "$ref": "common.schema.json#/$defs/id_faction" },
+          "attitude": { "type": "string", "enum": ["allied", "friendly", "neutral", "suspicious", "hostile"] },
+          "standing_score": { "type": "integer", "minimum": -100, "maximum": 100 }
+        }
+      }
+    },
+    "crime_rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["event_type", "heat_gain", "witness_required", "report_delay_seconds", "detection_radius_m"],
+        "properties": {
+          "event_type": {
+            "type": "string",
+            "enum": ["trespass", "reckless_driving", "vehicle_theft", "assault", "gunfire_in_public", "explosion", "officer_down", "heist_alarm"]
+          },
+          "heat_gain": { "type": "integer", "minimum": 1, "maximum": 500 },
+          "witness_required": { "type": "boolean" },
+          "report_delay_seconds": { "type": "number", "minimum": 0, "maximum": 60 },
+          "detection_radius_m": { "type": "number", "minimum": 5, "maximum": 500 }
+        }
+      }
+    },
+    "heat_tiers": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tier",
+          "label",
+          "min_heat_score",
+          "evasion_cooldown_seconds",
+          "dispatch_faction_id",
+          "unit_character_ids",
+          "unit_vehicle_ids",
+          "max_concurrent_units",
+          "lethal_force_authorized"
+        ],
+        "properties": {
+          "tier": { "type": "integer", "minimum": 1, "maximum": 6 },
+          "label": { "type": "string", "minLength": 1, "maxLength": 60 },
+          "min_heat_score": { "type": "integer", "minimum": 1 },
+          "evasion_cooldown_seconds": { "type": "number", "minimum": 5, "maximum": 600 },
+          "dispatch_faction_id": { "$ref": "common.schema.json#/$defs/id_faction" },
+          "unit_character_ids": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "common.schema.json#/$defs/id_character" }
+          },
+          "unit_vehicle_ids": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "common.schema.json#/$defs/id_vehicle" }
+          },
+          "max_concurrent_units": { "type": "integer", "minimum": 1, "maximum": 64 },
+          "lethal_force_authorized": { "type": "boolean" }
+        }
+      }
+    },
+    "provenance": { "$ref": "common.schema.json#/$defs/provenance" }
+  }
+}

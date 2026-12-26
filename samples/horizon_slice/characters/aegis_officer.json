@@ -1,0 +1,52 @@
+{
+  "schema_version": "2.0.0",
+  "id": "chr_aegis_officer",
+  "name": "Aegis Patrol Officer",
+  "title": "Metro Enforcement Unit",
+  "role": "law_enforcer",
+  "rarity": 3,
+  "element": "physical",
+  "combat_archetype": "marksman",
+  "faction_id": "fac_aegis_pd",
+  "default_weapon_id": "wpn_pulse_carbine",
+  "rig_contract": {
+    "gltf_path": "assets/characters/aegis_officer.glb",
+    "skeleton_profile": "humanoid_aaa",
+    "height_m": 1.82,
+    "capsule_radius_m": 0.35,
+    "style_overrides": {
+      "anime_outline_width_px": 1.4
+    }
+  },
+  "base_stats": {
+    "hp": 680,
+    "atk": 78,
+    "def": 55,
+    "stamina": 100,
+    "poise": 70,
+    "move_speed_mps": 4.4,
+    "sprint_speed_mps": 7.6,
+    "crit_rate": 0.08,
+    "crit_dmg": 1.5
+  },
+  "personality_tags": ["law_enforcer", "disciplined", "patrol"],
+  "allowed_actions": ["ranged_fire", "drive_vehicle", "call_law", "dialogue"],
+  "ai_brain": {
+    "mode": "behavior_tree",
+    "memory_window_events": 16,
+    "perception_range_m": 75,
+    "fov_deg": 120,
+    "can_report_crimes": true
+  },
+  "lod_config": {
+    "min_sim_tier": 2,
+    "persist_when_offscreen": false,
+    "ragdoll_enabled": true
+  },
+  "provenance": {
+    "author_type": "ai_assisted",
+    "generator": "aznora_bootstrap",
+    "ai_disclosure_category": "pre_generated_data",
+    "reviewed": true
+  }
+}

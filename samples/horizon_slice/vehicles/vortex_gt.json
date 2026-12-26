@@ -1,0 +1,47 @@
+{
+  "schema_version": "2.0.0",
+  "id": "veh_vortex_gt",
+  "name": "Vortex GT-R Spec",
+  "vehicle_class": "car",
+  "handling_preset": "sim_cade",
+  "gltf_path": "assets/vehicles/vortex_gt.glb",
+  "faction_id": "fac_kestrel_crew",
+  "mass_kg": 1460,
+  "center_of_mass_offset_m": { "x": 0.0, "y": -0.35, "z": 0.12 },
+  "top_speed_kmh": 318,
+  "zero_to_100_kmh_sec": 3.1,
+  "drivetrain": {
+    "layout": "awd",
+    "peak_torque_nm": 690,
+    "gears": 7,
+    "boost_multiplier": 1.35,
+    "handbrake_drift_factor": 1.25
+  },
+  "suspension": {
+    "wheel_count": 4,
+    "travel_m": 0.24,
+    "stiffness": 58.0,
+    "damping": 11.5,
+    "tire_grip_asphalt": 1.85,
+    "tire_grip_wet": 1.28
+  },
+  "seats": [
+    { "slot_index": 0, "role": "driver", "entry_socket": "door_fl", "allow_drive_by": true },
+    { "slot_index": 1, "role": "passenger", "entry_socket": "door_fr", "allow_drive_by": true }
+  ],
+  "damage_zones": [
+    { "zone": "chassis", "hp": 1000, "deformable": true, "critical_on_zero": true },
+    { "zone": "front_bumper", "hp": 250, "deformable": true },
+    { "zone": "engine", "hp": 420, "deformable": false, "critical_on_zero": true },
+    { "zone": "tires", "hp": 100, "deformable": false }
+  ],
+  "default_radio_station_id": "rad_neon_wave",
+  "spawn_as_traffic": true,
+  "law_dispatch_tier": 0,
+  "provenance": {
+    "author_type": "ai_assisted",
+    "generator": "aznora_bootstrap",
+    "ai_disclosure_category": "pre_generated_data",
+    "reviewed": true
+  }
+}

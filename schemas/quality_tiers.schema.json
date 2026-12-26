@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aznora.engine/schemas/quality_tiers.schema.json",
+  "title": "Aznora Cross-Device Quality Tiers",
+  "description": "Strict performance, VRAM, draw-call, shadow, crowd/traffic, and dynamic resolution budgets across Low, Steam Deck, Medium, High, and Ultra.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "id", "tiers", "provenance"],
+  "properties": {
+    "schema_version": { "$ref": "common.schema.json#/$defs/semver" },
+    "id": { "$ref": "common.schema.json#/$defs/id_project" },
+    "tiers": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tier_id",
+          "display_name",
+          "target_fps",
+          "vram_budget_mb",
+          "ram_budget_mb",
+          "max_draw_calls",
+          "shadow_cascade_res",
+          "dynamic_res_min_scale",
+          "crowd_multiplier",
+          "traffic_multiplier",
+          "tier0_agent_cap",
+          "tier1_agent_cap",
+          "tier2_agent_cap",
+          "max_active_lights",
+          "ray_tracing_mode"
+        ],
+        "properties": {
+          "tier_id": { "$ref": "common.schema.json#/$defs/quality_tier_id" },
+          "display_name": { "type": "string", "minLength": 1, "maxLength": 60 },
+          "target_fps": { "type": "integer", "enum": [30, 40, 45, 60, 90, 120, 144] },
+          "vram_budget_mb": { "type": "integer", "minimum": 1024, "maximum": 32768 },
+          "ram_budget_mb": { "type": "integer", "minimum": 4096, "maximum": 65536 },
+          "max_draw_calls": { "type": "integer", "minimum": 250, "maximum": 20000 },
+          "shadow_cascade_res": { "type": "integer", "enum": [512, 1024, 2048, 4096] },
+          "dynamic_res_min_scale": { "type": "number", "minimum": 0.4, "maximum": 1.0 },
+          "crowd_multiplier": { "type": "number", "minimum": 0.1, "maximum": 2.0 },
+          "traffic_multiplier": { "type": "number", "minimum": 0.1, "maximum": 2.0 },
+          "tier0_agent_cap": { "type": "integer", "minimum": 16, "maximum": 2000 },
+          "tier1_agent_cap": { "type": "integer", "minimum": 64, "maximum": 8000 },
+          "tier2_agent_cap": { "type": "integer", "minimum": 128, "maximum": 30000 },
+          "max_active_lights": { "type": "integer", "minimum": 16, "maximum": 4096 },
+          "ray_tracing_mode": { "type": "string", "enum": ["off", "shadows_only", "hybrid_gi", "full_path_hint"] }
+        }
+      }
+    },
+    "provenance": { "$ref": "common.schema.json#/$defs/provenance" }
+  }
+}

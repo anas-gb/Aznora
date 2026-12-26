@@ -1,0 +1,31 @@
+name: Aznora Phase 1 Validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate-schemas:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install validator dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Check JSON Schemas (Draft 2020-12)
+        run: python -m tools.validator check-schemas
+
+      - name: Validate horizon_slice reference project
+        run: python -m tools.validator validate samples/horizon_slice --report
+
+      - name: Run conformance test suite
+        run: pytest -v

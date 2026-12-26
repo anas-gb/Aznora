@@ -1,0 +1,62 @@
+{
+  "schema_version": "2.0.0",
+  "id": "wld_horizon_bay",
+  "factions": [
+    { "id": "fac_kestrel_crew", "name": "Kestrel Crew", "archetype": "player_crew", "is_law_authority": false, "color_hex": "#22D3EE", "home_district_id": "dst_downtown_spire" },
+    { "id": "fac_aegis_pd", "name": "Aegis Metro PD", "archetype": "government_law", "is_law_authority": true, "color_hex": "#3B82F6", "home_district_id": "dst_downtown_spire" },
+    { "id": "fac_crimson_syndicate", "name": "Crimson Harbor Syndicate", "archetype": "street_syndicate", "is_law_authority": false, "color_hex": "#EF4444", "home_district_id": "dst_neon_pier" },
+    { "id": "fac_citizens", "name": "Horizon Bay Citizens", "archetype": "civilian_guild", "is_law_authority": false, "color_hex": "#94A3B8" }
+  ],
+  "relations": [
+    { "faction_a": "fac_kestrel_crew", "faction_b": "fac_aegis_pd", "attitude": "suspicious", "standing_score": -25 },
+    { "faction_a": "fac_kestrel_crew", "faction_b": "fac_crimson_syndicate", "attitude": "hostile", "standing_score": -70 },
+    { "faction_a": "fac_aegis_pd", "faction_b": "fac_crimson_syndicate", "attitude": "hostile", "standing_score": -85 }
+  ],
+  "crime_rules": [
+    { "event_type": "vehicle_theft", "heat_gain": 60, "witness_required": true, "report_delay_seconds": 5.0, "detection_radius_m": 65 },
+    { "event_type": "gunfire_in_public", "heat_gain": 90, "witness_required": false, "report_delay_seconds": 2.0, "detection_radius_m": 160 },
+    { "event_type": "heist_alarm", "heat_gain": 180, "witness_required": false, "report_delay_seconds": 0.5, "detection_radius_m": 250 },
+    { "event_type": "officer_down", "heat_gain": 220, "witness_required": false, "report_delay_seconds": 0.0, "detection_radius_m": 300 }
+  ],
+  "heat_tiers": [
+    {
+      "tier": 1,
+      "label": "Caution — Patrol Sweep",
+      "min_heat_score": 50,
+      "evasion_cooldown_seconds": 25,
+      "dispatch_faction_id": "fac_aegis_pd",
+      "unit_character_ids": ["chr_aegis_officer"],
+      "unit_vehicle_ids": ["veh_aegis_interceptor"],
+      "max_concurrent_units": 3,
+      "lethal_force_authorized": false
+    },
+    {
+      "tier": 2,
+      "label": "Pursuit — Interceptor Response",
+      "min_heat_score": 160,
+      "evasion_cooldown_seconds": 45,
+      "dispatch_faction_id": "fac_aegis_pd",
+      "unit_character_ids": ["chr_aegis_officer"],
+      "unit_vehicle_ids": ["veh_aegis_interceptor"],
+      "max_concurrent_units": 8,
+      "lethal_force_authorized": true
+    },
+    {
+      "tier": 3,
+      "label": "Lockdown — Full Metro Alert",
+      "min_heat_score": 320,
+      "evasion_cooldown_seconds": 80,
+      "dispatch_faction_id": "fac_aegis_pd",
+      "unit_character_ids": ["chr_aegis_officer"],
+      "unit_vehicle_ids": ["veh_aegis_interceptor"],
+      "max_concurrent_units": 16,
+      "lethal_force_authorized": true
+    }
+  ],
+  "provenance": {
+    "author_type": "ai_assisted",
+    "generator": "aznora_bootstrap",
+    "ai_disclosure_category": "pre_generated_data",
+    "reviewed": true
+  }
+}

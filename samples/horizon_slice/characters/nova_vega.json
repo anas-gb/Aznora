@@ -1,0 +1,56 @@
+{
+  "schema_version": "2.0.0",
+  "id": "chr_nova_vega",
+  "name": "Nova Vega",
+  "title": "Neon Drift Operator",
+  "role": "playable",
+  "rarity": 5,
+  "element": "thermal",
+  "combat_archetype": "marksman",
+  "faction_id": "fac_kestrel_crew",
+  "default_weapon_id": "wpn_pulse_carbine",
+  "home_location_id": "loc_kestrel_safehouse",
+  "rig_contract": {
+    "gltf_path": "assets/characters/nova_vega.glb",
+    "skeleton_profile": "humanoid_aaa",
+    "height_m": 1.72,
+    "capsule_radius_m": 0.32,
+    "style_overrides": {
+      "realistic_material_set": "assets/materials/nova_pbr.aznmat",
+      "anime_toon_ramp": "assets/materials/cel_ramp_thermal.png",
+      "anime_outline_width_px": 1.6
+    }
+  },
+  "base_stats": {
+    "hp": 1160,
+    "atk": 182,
+    "def": 74,
+    "stamina": 140,
+    "poise": 80,
+    "move_speed_mps": 5.3,
+    "sprint_speed_mps": 9.2,
+    "crit_rate": 0.22,
+    "crit_dmg": 1.75,
+    "wanted_intimidation": 0.3
+  },
+  "personality_tags": ["sharp_witted", "getaway_driver", "hacker"],
+  "allowed_actions": ["ranged_fire", "dodge_roll", "drive_vehicle", "hijack_vehicle", "dialogue", "squad_assist", "ultimate_burst"],
+  "ai_brain": {
+    "mode": "deterministic_utility",
+    "memory_window_events": 32,
+    "perception_range_m": 90,
+    "fov_deg": 130,
+    "can_report_crimes": false
+  },
+  "lod_config": {
+    "min_sim_tier": 0,
+    "persist_when_offscreen": true,
+    "ragdoll_enabled": true
+  },
+  "provenance": {
+    "author_type": "ai_assisted",
+    "generator": "aznora_bootstrap",
+    "ai_disclosure_category": "pre_generated_data",
+    "reviewed": true
+  }
+}

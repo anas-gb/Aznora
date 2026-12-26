@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aznora.engine/schemas/progression.schema.json",
+  "title": "Aznora Progression, Skill Trees & Awakening",
+  "description": "Defines level/XP curves, branching skill node DAGs, resonance/awakening tiers (E0-E6 / S0-S5), and upgrade material costs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "id", "max_level", "xp_curve", "awakening_config", "skill_trees", "provenance"],
+  "properties": {
+    "schema_version": { "$ref": "common.schema.json#/$defs/semver" },
+    "id": { "$ref": "common.schema.json#/$defs/id_project" },
+    "max_level": { "type": "integer", "minimum": 10, "maximum": 200 },
+    "xp_curve": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["formula", "base_xp", "exponent"],
+      "properties": {
+        "formula": { "type": "string", "enum": ["power", "polynomial", "exponential_capped"] },
+        "base_xp": { "type": "number", "exclusiveMinimum": 0 },
+        "exponent": { "type": "number", "minimum": 1.0, "maximum": 4.0 }
+      }
+    },
+    "awakening_config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["character_max_tier", "weapon_max_tier", "duplicate_item_converts_to_currency"],
+      "properties": {
+        "character_max_tier": { "type": "integer", "minimum": 1, "maximum": 6 },
+        "weapon_max_tier": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "duplicate_item_converts_to_currency": { "$ref": "common.schema.json#/$defs/id_currency" }
+      }
+    },
+    "skill_trees": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["character_id", "nodes"],
+        "properties": {
+          "character_id": { "$ref": "common.schema.json#/$defs/id_character" },
+          "nodes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "name", "node_type", "requires_node_ids", "cost_item_ids", "cost_currency_id", "cost_amount", "stat_modifiers"],
+              "properties": {
+                "id": { "$ref": "common.schema.json#/$defs/id_node" },
+                "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+                "node_type": { "type": "string", "enum": ["stat", "passive", "active_upgrade", "keystone", "vehicle_perk"] },
+                "requires_node_ids": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": { "$ref": "common.schema.json#/$defs/id_node" }
+                },
+                "cost_item_ids": {
+                  "type": "array",
+                  "items": { "$ref": "common.schema.json#/$defs/id_item" }
+                },
+                "cost_currency_id": { "$ref": "common.schema.json#/$defs/id_currency" },
+                "cost_amount": { "type": "integer", "minimum": 0 },
+                "stat_modifiers": {
+                  "type": "object",
+                  "additionalProperties": { "type": "number" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "provenance": { "$ref": "common.schema.json#/$defs/provenance" }
+  }
+}

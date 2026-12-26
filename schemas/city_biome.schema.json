@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aznora.engine/schemas/city_biome.schema.json",
+  "title": "Aznora Procedural City, Biome & Atmosphere",
+  "description": "Non-destructive deterministic rules for biomes, road/transit graphs, districts, parcel zoning, building grammars, weather/ToD, and manual override locks.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "seed",
+    "biomes",
+    "districts",
+    "road_network",
+    "atmosphere",
+    "override_locks",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": { "$ref": "common.schema.json#/$defs/semver" },
+    "id": { "$ref": "common.schema.json#/$defs/id_world" },
+    "seed": { "type": "integer", "minimum": 0 },
+    "biomes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "surface_type", "elevation_range_m", "foliage_density"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id_biome" },
+          "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "surface_type": {
+            "type": "string",
+            "enum": ["urban_asphalt", "coastal_sand", "temperate_forest", "arid_desert", "alpine_snow", "wetland", "volcanic", "neon_industrial"]
+          },
+          "elevation_range_m": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": { "type": "number" }
+          },
+          "foliage_density": { "type": "number", "minimum": 0, "maximum": 1 },
+          "wetness_base": { "type": "number", "minimum": 0, "maximum": 1 },
+          "dust_base": { "type": "number", "minimum": 0, "maximum": 1 },
+          "ambient_audio_tag": { "$ref": "common.schema.json#/$defs/tag" }
+        }
+      }
+    },
+    "districts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "region_id",
+          "zoning",
+          "center",
+          "radius_m",
+          "building_height_range_m",
+          "block_density",
+          "enterable_interior_ratio",
+          "law_response_multiplier"
+        ],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id_district" },
+          "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "region_id": { "$ref": "common.schema.json#/$defs/id_region" },
+          "zoning": {
+            "type": "string",
+            "enum": ["downtown_commercial", "neon_market", "coastal_resort", "industrial_port", "residential_suburb", "old_town", "wilderness", "military_restricted"]
+          },
+          "center": { "$ref": "common.schema.json#/$defs/lwc_vec3" },
+          "radius_m": { "type": "number", "minimum": 50, "maximum": 20000 },
+          "building_height_range_m": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": { "type": "number", "minimum": 3, "maximum": 600 }
+          },
+          "block_density": { "type": "number", "minimum": 0, "maximum": 1 },
+          "enterable_interior_ratio": { "type": "number", "minimum": 0, "maximum": 1 },
+          "law_response_multiplier": { "type": "number", "minimum": 0, "maximum": 5 },
+          "controlling_faction_id": { "$ref": "common.schema.json#/$defs/id_faction" },
+          "style_accent_hex": { "$ref": "common.schema.json#/$defs/color_hex" },
+          "radio_signal_strength": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      }
+    },
+    "road_network": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["arterials", "lane_width_m", "sidewalk_width_m", "traffic_signal_density"],
+      "properties": {
+        "lane_width_m": { "type": "number", "minimum": 2.5, "maximum": 6.0 },
+        "sidewalk_width_m": { "type": "number", "minimum": 1.0, "maximum": 10.0 },
+        "traffic_signal_density": { "type": "number", "minimum": 0, "maximum": 1 },
+        "rail_lines_enabled": { "type": "boolean", "default": false },
+        "arterials": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "road_class", "lanes", "speed_limit_kmh", "control_points"],
+            "properties": {
+              "id": { "$ref": "common.schema.json#/$defs/tag" },
+              "road_class": { "type": "string", "enum": ["highway", "arterial", "boulevard", "street", "alley", "bridge", "tunnel"] },
+              "lanes": { "type": "integer", "minimum": 1, "maximum": 12 },
+              "speed_limit_kmh": { "type": "number", "minimum": 15, "maximum": 300 },
+              "bidirectional": { "type": "boolean", "default": true },
+              "control_points": {
+                "type": "array",
+                "minItems": 2,
+                "items": { "$ref": "common.schema.json#/$defs/lwc_vec3" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "atmosphere": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["day_length_real_minutes", "start_time_hours", "weather_states", "volumetric_clouds", "dynamic_wetness"],
+      "properties": {
+        "day_length_real_minutes": { "type": "number", "minimum": 1, "maximum": 1440 },
+        "start_time_hours": { "type": "number", "minimum": 0, "maximum": 24 },
+        "volumetric_clouds": { "type": "boolean" },
+        "dynamic_wetness": { "type": "boolean" },
+        "weather_states": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "weight", "visibility_m", "road_grip_multiplier", "fog_density"],
+            "properties": {
+              "id": { "type": "string", "enum": ["clear", "overcast", "light_rain", "storm", "fog", "sandstorm", "snow", "neon_smog"] },
+              "weight": { "type": "number", "minimum": 0, "maximum": 1 },
+              "visibility_m": { "type": "number", "minimum": 20, "maximum": 25000 },
+              "road_grip_multiplier": { "type": "number", "minimum": 0.25, "maximum": 1.2 },
+              "fog_density": { "type": "number", "minimum": 0, "maximum": 1 },
+              "wind_speed_mps": { "type": "number", "minimum": 0, "maximum": 60 }
+            }
+          }
+        }
+      }
+    },
+    "override_locks": {
+      "type": "array",
+      "description": "Pinned GUIDs preventing non-destructive procedural regeneration from overwriting hand-crafted parcels, facades, or interiors.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["lock_guid", "target_type", "district_id", "reason"],
+        "properties": {
+          "lock_guid": { "$ref": "common.schema.json#/$defs/uuid" },
+          "target_type": { "type": "string", "enum": ["parcel", "building", "interior", "road_segment", "landmark"] },
+          "district_id": { "$ref": "common.schema.json#/$defs/id_district" },
+          "position": { "$ref": "common.schema.json#/$defs/lwc_vec3" },
+          "reason": { "type": "string", "maxLength": 240 }
+        }
+      }
+    },
+    "provenance": { "$ref": "common.schema.json#/$defs/provenance" }
+  }
+}

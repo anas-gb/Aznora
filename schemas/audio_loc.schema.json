@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aznora.engine/schemas/audio_loc.schema.json",
+  "title": "Aznora Audio, Vehicle Radio & Localization",
+  "description": "Keyed localization tables, VO/phoneme lip-sync metadata, adaptive music stems, and open-world spatial vehicle radio stations.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "id", "default_locale", "supported_locales", "strings", "radio_stations", "provenance"],
+  "properties": {
+    "schema_version": { "$ref": "common.schema.json#/$defs/semver" },
+    "id": { "$ref": "common.schema.json#/$defs/id_project" },
+    "default_locale": { "type": "string", "pattern": "^[a-z]{2}(-[A-Z]{2})?$" },
+    "supported_locales": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z]{2}(-[A-Z]{2})?$" }
+    },
+    "strings": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "source_text", "context"],
+        "properties": {
+          "key": { "$ref": "common.schema.json#/$defs/id_string_key" },
+          "source_text": { "type": "string", "minLength": 1, "maxLength": 2000 },
+          "context": { "type": "string", "maxLength": 240 },
+          "speaker_character_id": { "$ref": "common.schema.json#/$defs/id_character" },
+          "vo_asset_path": { "$ref": "common.schema.json#/$defs/asset_path" },
+          "lip_sync_phoneme_path": { "$ref": "common.schema.json#/$defs/asset_path" }
+        }
+      }
+    },
+    "radio_stations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "genre", "stream_mode", "track_paths"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id_radio" },
+          "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "genre": { "type": "string", "minLength": 1, "maxLength": 60 },
+          "stream_mode": { "type": "string", "enum": ["looped_playlist", "adaptive_stem", "talk_radio"] },
+          "track_paths": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "common.schema.json#/$defs/asset_path" }
+          }
+        }
+      }
+    },
+    "provenance": { "$ref": "common.schema.json#/$defs/provenance" }
+  }
+}

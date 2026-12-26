@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aznora.engine/schemas/world_partition.schema.json",
+  "title": "Aznora World Partition & Streaming",
+  "description": "Defines Region -> Cell -> Sector spatial hierarchy, HLOD proxies, interior portals, async streaming hysteresis, and residency budgets.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "name",
+    "grid",
+    "streaming_rings_m",
+    "hlod_levels",
+    "residency_budgets_mb",
+    "regions",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": { "$ref": "common.schema.json#/$defs/semver" },
+    "id": { "$ref": "common.schema.json#/$defs/id_world" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "world_seed": { "type": "integer", "minimum": 0 },
+    "grid": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["region_size_m", "cell_size_m", "sector_size_m", "origin_offset"],
+      "properties": {
+        "region_size_m": { "type": "integer", "minimum": 256, "maximum": 8192 },
+        "cell_size_m": { "type": "integer", "minimum": 32, "maximum": 1024 },
+        "sector_size_m": { "type": "integer", "minimum": 8, "maximum": 256 },
+        "origin_offset": { "$ref": "common.schema.json#/$defs/lwc_vec3" }
+      }
+    },
+    "streaming_rings_m": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sector", "cell", "region_hlod", "unload_margin_m", "max_async_io_mb_s"],
+      "properties": {
+        "sector": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["active_radius_m", "prefetch_radius_m"],
+          "properties": {
+            "active_radius_m": { "type": "number", "exclusiveMinimum": 0 },
+            "prefetch_radius_m": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "cell": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["active_radius_m", "prefetch_radius_m"],
+          "properties": {
+            "active_radius_m": { "type": "number", "exclusiveMinimum": 0 },
+            "prefetch_radius_m": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "region_hlod": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["active_radius_m", "prefetch_radius_m"],
+          "properties": {
+            "active_radius_m": { "type": "number", "exclusiveMinimum": 0 },
+            "prefetch_radius_m": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "unload_margin_m": { "type": "number", "minimum": 8, "maximum": 1000 },
+        "max_async_io_mb_s": { "type": "number", "minimum": 50, "maximum": 10000 }
+      }
+    },
+    "hlod_levels": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["level", "min_distance_m", "max_triangles_per_cell", "impostor_billboards"],
+        "properties": {
+          "level": { "type": "integer", "minimum": 0, "maximum": 5 },
+          "min_distance_m": { "type": "number", "minimum": 0 },
+          "max_triangles_per_cell": { "type": "integer", "minimum": 100 },
+          "texture_resolution_px": { "type": "integer", "enum": [128, 256, 512, 1024, 2048] },
+          "impostor_billboards": { "type": "boolean" }
+        }
+      }
+    },
+    "residency_budgets_mb": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["static_geometry_vram", "textures_vram", "hlod_vram", "audio_ram", "nav_and_physics_ram"],
+      "properties": {
+        "static_geometry_vram": { "type": "integer", "minimum": 64 },
+        "textures_vram": { "type": "integer", "minimum": 128 },
+        "hlod_vram": { "type": "integer", "minimum": 32 },
+        "audio_ram": { "type": "integer", "minimum": 32 },
+        "nav_and_physics_ram": { "type": "integer", "minimum": 64 }
+      }
+    },
+    "regions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "bounds", "biome_id", "interior_portals_enabled"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id_region" },
+          "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "bounds": { "$ref": "common.schema.json#/$defs/lwc_bounds" },
+          "biome_id": { "$ref": "common.schema.json#/$defs/id_biome" },
+          "controlling_faction_id": { "$ref": "common.schema.json#/$defs/id_faction" },
+          "sea_level_m": { "type": "number", "default": 0 },
+          "interior_portals_enabled": { "type": "boolean" },
+          "always_resident": { "type": "boolean", "default": false },
+          "tags": {
+            "type": "array",
+            "items": { "$ref": "common.schema.json#/$defs/tag" }
+          }
+        }
+      }
+    },
+    "interior_portals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "region_id", "location_id", "entry_position", "seamless_drive_in", "max_interior_cells"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id_interior" },
+          "region_id": { "$ref": "common.schema.json#/$defs/id_region" },
+          "location_id": { "$ref": "common.schema.json#/$defs/id_location" },
+          "entry_position": { "$ref": "common.schema.json#/$defs/lwc_vec3" },
+          "portal_width_m": { "type": "number", "minimum": 0.8 },
+          "portal_height_m": { "type": "number", "minimum": 1.8 },
+          "seamless_drive_in": { "type": "boolean" },
+          "max_interior_cells": { "type": "integer", "minimum": 1, "maximum": 64 }
+        }
+      }
+    },
+    "provenance": { "$ref": "common.schema.json#/$defs/provenance" }
+  }
+}

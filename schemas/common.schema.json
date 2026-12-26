@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aznora.engine/schemas/common.schema.json",
+  "title": "Aznora Common Definitions",
+  "description": "Shared primitives, prefixed IDs, 64-bit Large World Coordinates, AI provenance, and versioning contracts for Aznora Engine v2.0.",
+  "$defs": {
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+    },
+    "id_any": {
+      "type": "string",
+      "pattern": "^[a-z]{3}_[a-z0-9][a-z0-9_]{1,60}$"
+    },
+    "id_project": { "type": "string", "pattern": "^prj_[a-z0-9][a-z0-9_]{1,60}$" },
+    "id_world": { "type": "string", "pattern": "^wld_[a-z0-9][a-z0-9_]{1,60}$" },
+    "id_region": { "type": "string", "pattern": "^rgn_[a-z0-9][a-z0-9_]{1,60}$" },
+    "id_district": { "type": "string", "pattern": "^dst_[a-z0-9][a-z0-9_]{1,60}$" },
+    "id_biome": { "type": "string", "pattern": "^bio_[a-z0-9][a-z0-9_]{1,60}$" },
+    "id_interior": { "type": "string", "pattern": "^int_[a-z0-9][a-z0-9_]{1,60}$" },
+    "id_character": { "type": "string", "pattern": "^chr_[a-z0-9][a-z0-9_]{1,60}$" },
+    "id_weapon": { "type": "string", "pattern": "^wpn_[a-z0-9][a-z0-9_]{1,60}$" },
+    "id_vehicle": { "type": "string", "pattern": "^veh_[a-z0-9][a-z0-9_]{1,60}$" },
+    "id_faction": { "type": "string", "pattern": "^fac_[a-z0-9][a-z0-9_]{1,60}$" },
+    "id_quest": { "type": "string", "pattern": "^qst_[a-z0-9][a-z0-9_]{1,60}$" },
+    "id_act": { "type": "string", "pattern": "^act_[a-z0-9][a-z0-9_]{1,60}$" },
+    "id_chapter": { "type": "string", "pattern": "^chp_[a-z0-9][a-z0-9_]{1,60}$" },
+    "id_arc": { "type": "string", "pattern": "^arc_[a-z0-9][a-z0-9_]{1,60}$" },
+    "id_event": { "type": "string", "pattern": "^evt_[a-z0-9][a-z0-9_]{1,60}$" },
+    "id_banner": { "type": "string", "pattern": "^bnr_[a-z0-9][a-z0-9_]{1,60}$" },
+    "id_item": { "type": "string", "pattern": "^itm_[a-z0-9][a-z0-9_]{1,60}$" },
+    "id_currency": { "type": "string", "pattern": "^cur_[a-z0-9][a-z0-9_]{1,60}$" },
+    "id_node": { "type": "string", "pattern": "^nod_[a-z0-9][a-z0-9_]{1,60}$" },
+    "id_rule": { "type": "string", "pattern": "^rul_[a-z0-9][a-z0-9_]{1,60}$" },
+    "id_location": { "type": "string", "pattern": "^loc_[a-z0-9][a-z0-9_]{1,60}$" },
+    "id_squad": { "type": "string", "pattern": "^sqd_[a-z0-9][a-z0-9_]{1,60}$" },
+    "id_crowd": { "type": "string", "pattern": "^crd_[a-z0-9][a-z0-9_]{1,60}$" },
+    "id_radio": { "type": "string", "pattern": "^rad_[a-z0-9][a-z0-9_]{1,60}$" },
+    "id_string_key": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.]*[a-z0-9]$"
+    },
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "tag": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_:-]{1,48}$"
+    },
+    "asset_path": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!\\/|\\.\\.|.*[\\\\]).+$"
+    },
+    "style_mode": {
+      "type": "string",
+      "enum": ["realistic", "anime", "hybrid"]
+    },
+    "quality_tier_id": {
+      "type": "string",
+      "enum": ["low", "steam_deck", "medium", "high", "ultra"]
+    },
+    "element_type": {
+      "type": "string",
+      "enum": ["physical", "thermal", "volt", "cryo", "hydro", "corrosive", "ether", "none"]
+    },
+    "rarity": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6
+    },
+    "lwc_vec3": {
+      "type": "object",
+      "description": "64-bit IEEE 754 Large World Coordinate vector in meters.",
+      "additionalProperties": false,
+      "required": ["x", "y", "z"],
+      "properties": {
+        "x": { "type": "number", "minimum": -1000000, "maximum": 1000000 },
+        "y": { "type": "number", "minimum": -100000, "maximum": 100000 },
+        "z": { "type": "number", "minimum": -1000000, "maximum": 1000000 }
+      }
+    },
+    "euler_deg": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pitch", "yaw", "roll"],
+      "properties": {
+        "pitch": { "type": "number", "minimum": -180, "maximum": 180 },
+        "yaw": { "type": "number", "minimum": -360, "maximum": 360 },
+        "roll": { "type": "number", "minimum": -180, "maximum": 180 }
+      }
+    },
+    "lwc_bounds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min", "max"],
+      "properties": {
+        "min": { "$ref": "#/$defs/lwc_vec3" },
+        "max": { "$ref": "#/$defs/lwc_vec3" }
+      }
+    },
+    "lwc_transform": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["position", "rotation_deg"],
+      "properties": {
+        "position": { "$ref": "#/$defs/lwc_vec3" },
+        "rotation_deg": { "$ref": "#/$defs/euler_deg" },
+        "scale": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "z"],
+          "properties": {
+            "x": { "type": "number", "exclusiveMinimum": 0 },
+            "y": { "type": "number", "exclusiveMinimum": 0 },
+            "z": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        }
+      }
+    },
+    "color_hex": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$"
+    },
+    "provenance": {
+      "type": "object",
+      "description": "AI & human authorship provenance used for audit trails and automated Valve Steam AI Content Disclosures.",
+      "additionalProperties": false,
+      "required": ["author_type", "reviewed"],
+      "properties": {
+        "author_type": {
+          "type": "string",
+          "enum": ["human", "ai_assisted", "ai_generated"]
+        },
+        "generator": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "model_version": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "ai_disclosure_category": {
+          "type": "string",
+          "enum": ["none", "pre_generated_data", "pre_generated_art", "pre_generated_audio", "live_generated"]
+        },
+        "reviewed": { "type": "boolean" },
+        "reviewer": { "type": "string", "maxLength": 80 },
+        "notes": { "type": "string", "maxLength": 512 }
+      }
+    }
+  }
+}

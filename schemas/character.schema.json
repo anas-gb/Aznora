@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aznora.engine/schemas/character.schema.json",
+  "title": "Aznora Character & NPC Sheet",
+  "description": "Defines playable heroes, bosses, and systemic NPCs with shared glTF/animation contract, combat stats, schedules, AI brain boundaries, and LOD tiers.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "name",
+    "role",
+    "rarity",
+    "element",
+    "faction_id",
+    "rig_contract",
+    "base_stats",
+    "personality_tags",
+    "allowed_actions",
+    "ai_brain",
+    "lod_config",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": { "$ref": "common.schema.json#/$defs/semver" },
+    "id": { "$ref": "common.schema.json#/$defs/id_character" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "title": { "type": "string", "maxLength": 100 },
+    "role": { "type": "string", "enum": ["playable", "companion", "boss", "quest_npc", "vendor", "law_enforcer", "civilian"] },
+    "rarity": { "$ref": "common.schema.json#/$defs/rarity" },
+    "element": { "$ref": "common.schema.json#/$defs/element_type" },
+    "combat_archetype": { "type": "string", "enum": ["vanguard", "striker", "tactician", "breaker", "marksman", "support", "civilian_noncombat"] },
+    "faction_id": { "$ref": "common.schema.json#/$defs/id_faction" },
+    "default_weapon_id": { "$ref": "common.schema.json#/$defs/id_weapon" },
+    "home_location_id": { "$ref": "common.schema.json#/$defs/id_location" },
+    "rig_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gltf_path", "skeleton_profile", "height_m", "capsule_radius_m", "style_overrides"],
+      "properties": {
+        "gltf_path": { "$ref": "common.schema.json#/$defs/asset_path" },
+        "skeleton_profile": { "type": "string", "enum": ["humanoid_aaa", "humanoid_compact", "heavy_mech", "quadruped", "aerial"] },
+        "height_m": { "type": "number", "minimum": 0.4, "maximum": 12.0 },
+        "capsule_radius_m": { "type": "number", "minimum": 0.15, "maximum": 3.0 },
+        "style_overrides": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "realistic_material_set": { "$ref": "common.schema.json#/$defs/asset_path" },
+            "anime_toon_ramp": { "$ref": "common.schema.json#/$defs/asset_path" },
+            "anime_outline_width_px": { "type": "number", "minimum": 0, "maximum": 6 }
+          }
+        }
+      }
+    },
+    "base_stats": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hp", "atk", "def", "stamina", "poise", "move_speed_mps", "sprint_speed_mps", "crit_rate", "crit_dmg"],
+      "properties": {
+        "hp": { "type": "number", "minimum": 1 },
+        "atk": { "type": "number", "minimum": 0 },
+        "def": { "type": "number", "minimum": 0 },
+        "stamina": { "type": "number", "minimum": 10 },
+        "poise": { "type": "number", "minimum": 0 },
+        "move_speed_mps": { "type": "number", "minimum": 0.5, "maximum": 20 },
+        "sprint_speed_mps": { "type": "number", "minimum": 1.0, "maximum": 40 },
+        "crit_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "crit_dmg": { "type": "number", "minimum": 1, "maximum": 10 },
+        "wanted_intimidation": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "personality_tags": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "common.schema.json#/$defs/tag" }
+    },
+    "allowed_actions": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "melee_combo",
+          "ranged_fire",
+          "parry",
+          "dodge_roll",
+          "drive_vehicle",
+          "hijack_vehicle",
+          "dialogue",
+          "trade",
+          "call_law",
+          "flee",
+          "stealth_takedown",
+          "squad_assist",
+          "ultimate_burst"
+        ]
+      }
+    },
+    "schedule": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["start_hour", "end_hour", "activity", "location_id"],
+        "properties": {
+          "start_hour": { "type": "number", "minimum": 0, "maximum": 24 },
+          "end_hour": { "type": "number", "minimum": 0, "maximum": 24 },
+          "activity": { "type": "string", "enum": ["sleep", "commute", "work", "patrol", "hangout", "market", "safehouse_standby"] },
+          "location_id": { "$ref": "common.schema.json#/$defs/id_location" }
+        }
+      }
+    },
+    "ai_brain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "memory_window_events", "perception_range_m", "can_report_crimes"],
+      "properties": {
+        "mode": { "type": "string", "enum": ["deterministic_utility", "behavior_tree", "async_llm_dialogue_only"] },
+        "memory_window_events": { "type": "integer", "minimum": 0, "maximum": 256 },
+        "perception_range_m": { "type": "number", "minimum": 0, "maximum": 250 },
+        "fov_deg": { "type": "number", "minimum": 10, "maximum": 360 },
+        "can_report_crimes": { "type": "boolean" }
+      }
+    },
+    "lod_config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min_sim_tier", "persist_when_offscreen"],
+      "properties": {
+        "min_sim_tier": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "persist_when_offscreen": { "type": "boolean" },
+        "ragdoll_enabled": { "type": "boolean", "default": true }
+      }
+    },
+    "awakening_tiers": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tier", "name", "stat_bonus_pct", "effect_summary"],
+        "properties": {
+          "tier": { "type": "integer", "minimum": 1, "maximum": 6 },
+          "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "stat_bonus_pct": { "type": "number", "minimum": 0, "maximum": 200 },
+          "effect_summary": { "type": "string", "maxLength": 240 }
+        }
+      }
+    },
+    "provenance": { "$ref": "common.schema.json#/$defs/provenance" }
+  }
+}

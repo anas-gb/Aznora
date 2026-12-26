@@ -1,0 +1,44 @@
+{
+  "schema_version": "2.0.0",
+  "id": "bnr_volt_ronin",
+  "name": "Tempest Overdrive",
+  "banner_type": "limited_character",
+  "pull_currency_id": "cur_prisms",
+  "cost_per_pull": 160,
+  "ten_pull_discount_pct": 0.0,
+  "rates": {
+    "rarity_5_base": 0.006,
+    "rarity_4_base": 0.051,
+    "rarity_3_base": 0.943,
+    "featured_share_on_5_star": 0.5
+  },
+  "pity": {
+    "soft_pity_start": 74,
+    "soft_pity_step_rate": 0.06,
+    "hard_pity_5_star": 90,
+    "hard_pity_4_star": 10,
+    "fifty_fifty_guarantee_enabled": true,
+    "carry_over_across_banners": true
+  },
+  "pools": {
+    "featured_5_star_ids": ["chr_kaito_ren"],
+    "standard_5_star_ids": ["chr_nova_vega"],
+    "featured_4_star_ids": ["chr_marcus_vane", "wpn_pulse_carbine"],
+    "standard_3_star_item_ids": ["itm_carbon_coil"]
+  },
+  "rng_audit": {
+    "algorithm": "chacha20_csprng",
+    "server_authoritative_required": true,
+    "emit_pull_audit_log": true
+  },
+  "compliance": {
+    "display_odds_in_ui": true,
+    "default_standalone_steam_mode": "earned_currency_only",
+    "restricted_regions_flagged": ["BE", "NL"]
+  },
+  "provenance": {
+    "author_type": "human",
+    "ai_disclosure_category": "none",
+    "reviewed": true
+  }
+}

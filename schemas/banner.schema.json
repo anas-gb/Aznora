@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aznora.engine/schemas/banner.schema.json",
+  "title": "Aznora Gacha Banner & Auditable Pity Engine",
+  "description": "Strict probability, soft/hard pity curve, 50/50 guarantee, pool composition, RNG audit, and regional compliance schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "name",
+    "banner_type",
+    "pull_currency_id",
+    "cost_per_pull",
+    "ten_pull_discount_pct",
+    "rates",
+    "pity",
+    "pools",
+    "rng_audit",
+    "compliance",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": { "$ref": "common.schema.json#/$defs/semver" },
+    "id": { "$ref": "common.schema.json#/$defs/id_banner" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+    "banner_type": { "type": "string", "enum": ["limited_character", "standard_character", "limited_weapon", "vehicle_garage", "cosmetic_only"] },
+    "pull_currency_id": { "$ref": "common.schema.json#/$defs/id_currency" },
+    "cost_per_pull": { "type": "integer", "minimum": 1 },
+    "ten_pull_discount_pct": { "type": "number", "minimum": 0, "maximum": 50 },
+    "rates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rarity_5_base", "rarity_4_base", "rarity_3_base", "featured_share_on_5_star"],
+      "properties": {
+        "rarity_5_base": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "rarity_4_base": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "rarity_3_base": { "type": "number", "minimum": 0, "maximum": 1 },
+        "featured_share_on_5_star": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "pity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["soft_pity_start", "soft_pity_step_rate", "hard_pity_5_star", "hard_pity_4_star", "fifty_fifty_guarantee_enabled", "carry_over_across_banners"],
+      "properties": {
+        "soft_pity_start": { "type": "integer", "minimum": 1, "maximum": 300 },
+        "soft_pity_step_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "hard_pity_5_star": { "type": "integer", "minimum": 1, "maximum": 300 },
+        "hard_pity_4_star": { "type": "integer", "minimum": 1, "maximum": 50 },
+        "fifty_fifty_guarantee_enabled": { "type": "boolean" },
+        "carry_over_across_banners": { "type": "boolean" }
+      }
+    },
+    "pools": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["featured_5_star_ids", "standard_5_star_ids", "featured_4_star_ids", "standard_3_star_item_ids"],
+      "properties": {
+        "featured_5_star_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/id_any" }
+        },
+        "standard_5_star_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/id_any" }
+        },
+        "featured_4_star_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/id_any" }
+        },
+        "standard_3_star_item_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/id_item" }
+        }
+      }
+    },
+    "rng_audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm", "server_authoritative_required", "emit_pull_audit_log"],
+      "properties": {
+        "algorithm": { "type": "string", "enum": ["pcg64_seeded", "chacha20_csprng"] },
+        "server_authoritative_required": { "type": "boolean" },
+        "emit_pull_audit_log": { "type": "boolean" }
+      }
+    },
+    "compliance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["display_odds_in_ui", "default_standalone_steam_mode", "restricted_regions_flagged"],
+      "properties": {
+        "display_odds_in_ui": { "type": "boolean", "const": true },
+        "default_standalone_steam_mode": { "type": "string", "enum": ["earned_currency_only", "cosmetic_dlc_only", "server_verified_gacha"] },
+        "restricted_regions_flagged": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[A-Z]{2}$" }
+        }
+      }
+    },
+    "provenance": { "$ref": "common.schema.json#/$defs/provenance" }
+  }
+}

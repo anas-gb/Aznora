@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aznora.engine/schemas/project.schema.json",
+  "title": "Aznora Project Manifest",
+  "description": "Root manifest defining project identity, scale mode, dual-aesthetic config, deterministic tick rates, multiplayer mode, and module entry points.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "name",
+    "genre_mode",
+    "style_mode",
+    "network_mode",
+    "world_bounds_km",
+    "tick_rates_hz",
+    "lwc_config",
+    "enabled_modules",
+    "target_devices",
+    "entry_paths",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": { "$ref": "common.schema.json#/$defs/semver" },
+    "id": { "$ref": "common.schema.json#/$defs/id_project" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "tagline": { "type": "string", "maxLength": 240 },
+    "engine_version_min": { "$ref": "common.schema.json#/$defs/semver" },
+    "genre_mode": {
+      "type": "string",
+      "enum": ["open_world", "action_rpg", "hybrid_open_world_arpg"]
+    },
+    "style_mode": { "$ref": "common.schema.json#/$defs/style_mode" },
+    "allow_live_style_switch": { "type": "boolean", "default": true },
+    "network_mode": {
+      "type": "string",
+      "enum": ["offline_singleplayer", "coop_instance", "sharded_open_world"]
+    },
+    "world_bounds_km": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width_km", "length_km", "ceiling_km", "floor_km"],
+      "properties": {
+        "width_km": { "type": "number", "exclusiveMinimum": 0, "maximum": 1024 },
+        "length_km": { "type": "number", "exclusiveMinimum": 0, "maximum": 1024 },
+        "ceiling_km": { "type": "number", "exclusiveMinimum": 0, "maximum": 50 },
+        "floor_km": { "type": "number", "minimum": -10, "maximum": 0 }
+      }
+    },
+    "lwc_config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["canonical_precision", "fixed_point_unit_mm", "physics_double_precision"],
+      "properties": {
+        "canonical_precision": { "type": "string", "enum": ["float64", "int64_fixed"] },
+        "fixed_point_unit_mm": { "type": "number", "exclusiveMinimum": 0, "maximum": 10 },
+        "physics_double_precision": { "type": "boolean", "const": true }
+      }
+    },
+    "tick_rates_hz": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["combat_physics", "vehicles_near_ai", "macro_world_sim"],
+      "properties": {
+        "combat_physics": { "type": "integer", "enum": [60, 120] },
+        "vehicles_near_ai": { "type": "integer", "enum": [30, 60] },
+        "macro_world_sim": { "type": "integer", "minimum": 1, "maximum": 20 }
+      }
+    },
+    "enabled_modules": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "world_partition",
+          "procedural_city",
+          "canon_bible",
+          "squad_combat",
+          "vehicles",
+          "traffic_crowd",
+          "faction_law",
+          "quest_graph",
+          "progression",
+          "gacha_banners",
+          "economy",
+          "radio_audio",
+          "expansion_packs",
+          "multiplayer_authority",
+          "steam_export"
+        ]
+      }
+    },
+    "target_devices": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "common.schema.json#/$defs/quality_tier_id" }
+    },
+    "rhi_backends": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "enum": ["vulkan", "dx12", "webgpu"] }
+    },
+    "entry_paths": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "world_partition",
+        "city_biome",
+        "canon_bible",
+        "quality_tiers",
+        "quest_graph",
+        "economy",
+        "faction_law",
+        "traffic_crowd",
+        "squad_combat",
+        "audio_loc",
+        "steam_export"
+      ],
+      "properties": {
+        "world_partition": { "$ref": "common.schema.json#/$defs/asset_path" },
+        "city_biome": { "$ref": "common.schema.json#/$defs/asset_path" },
+        "canon_bible": { "$ref": "common.schema.json#/$defs/asset_path" },
+        "quality_tiers": { "$ref": "common.schema.json#/$defs/asset_path" },
+        "quest_graph": { "$ref": "common.schema.json#/$defs/asset_path" },
+        "progression": { "$ref": "common.schema.json#/$defs/asset_path" },
+        "economy": { "$ref": "common.schema.json#/$defs/asset_path" },
+        "faction_law": { "$ref": "common.schema.json#/$defs/asset_path" },
+        "traffic_crowd": { "$ref": "common.schema.json#/$defs/asset_path" },
+        "squad_combat": { "$ref": "common.schema.json#/$defs/asset_path" },
+        "audio_loc": { "$ref": "common.schema.json#/$defs/asset_path" },
+        "expansion_pack": { "$ref": "common.schema.json#/$defs/asset_path" },
+        "steam_export": { "$ref": "common.schema.json#/$defs/asset_path" },
+        "characters_dir": { "$ref": "common.schema.json#/$defs/asset_path" },
+        "weapons_dir": { "$ref": "common.schema.json#/$defs/asset_path" },
+        "vehicles_dir": { "$ref": "common.schema.json#/$defs/asset_path" },
+        "banners_dir": { "$ref": "common.schema.json#/$defs/asset_path" }
+      }
+    },
+    "provenance": { "$ref": "common.schema.json#/$defs/provenance" }
+  }
+}

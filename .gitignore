@@ -1,0 +1,23 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# C++ / CMake (Phase 2+)
+build/
+build-*/
+out/
+CMakeUserPresets.json
+compile_commands.json
+
+# Cooked binaries & caches
+*.aznpak
+*.aznb
+.aznora_cache/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

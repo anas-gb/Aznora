@@ -1,0 +1,50 @@
+{
+  "schema_version": "2.0.0",
+  "id": "wpn_storm_greatsword",
+  "name": "Tempest Arc Greatsword",
+  "weapon_class": "greatsword",
+  "rarity": 5,
+  "element": "volt",
+  "feel_preset": "souls_like",
+  "base_atk": 612,
+  "poise_damage_multiplier": 1.85,
+  "noise_radius_m": 35,
+  "attacks": [
+    {
+      "id": "slash_heavy_1",
+      "input_type": "heavy",
+      "startup_frames": 22,
+      "active_frames": 8,
+      "recovery_frames": 26,
+      "parry_window_frames": 10,
+      "cancel_start_frame": 34,
+      "damage_multiplier": 2.4,
+      "poise_damage": 180,
+      "hitstop_frames": 7,
+      "knockback_mps": 9.5,
+      "camera_shake": 0.65,
+      "stamina_cost": 28
+    },
+    {
+      "id": "parry_arc",
+      "input_type": "parry",
+      "startup_frames": 4,
+      "active_frames": 12,
+      "recovery_frames": 16,
+      "parry_window_frames": 12,
+      "cancel_start_frame": 20,
+      "damage_multiplier": 0.5,
+      "poise_damage": 240,
+      "hitstop_frames": 10,
+      "knockback_mps": 12.0,
+      "camera_shake": 0.85,
+      "stamina_cost": 15
+    }
+  ],
+  "provenance": {
+    "author_type": "ai_assisted",
+    "generator": "aznora_bootstrap",
+    "ai_disclosure_category": "pre_generated_data",
+    "reviewed": true
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "schema_version": "2.0.0",
+  "id": "prj_horizon_slice",
+  "app_id": 0,
+  "product_title": "Horizon Verdict",
+  "steamworks": {
+    "achievements": true,
+    "cloud_saves": true,
+    "steam_input": true,
+    "steam_deck_verified_profile": true,
+    "proton_check": true
+  },
+  "store_capture_cameras": [
+    {
+      "label": "Hero Coastal Skyline (Realistic)",
+      "location_id": "loc_kestrel_safehouse",
+      "position": { "x": 110.0, "y": 42.0, "z": -160.0 },
+      "rotation_deg": { "pitch": -8.0, "yaw": 34.0, "roll": 0.0 },
+      "fov_deg": 55.0,
+      "style_mode": "realistic"
+    },
+    {
+      "label": "Pier 9 Action Shot (Anime)",
+      "location_id": "loc_pier_warehouse",
+      "position": { "x": 2875.0, "y": 6.5, "z": 185.0 },
+      "rotation_deg": { "pitch": -3.0, "yaw": 48.0, "roll": 0.0 },
+      "fov_deg": 68.0,
+      "style_mode": "anime"
+    }
+  ],
+  "ai_disclosure": {
+    "auto_draft_from_provenance": true,
+    "includes_pre_generated_content": true,
+    "includes_live_generated_content": false,
+    "human_review_required": true
+  },
+  "compliance_policy": {
+    "randomized_rewards_present": true,
+    "default_monetization_mode": "earned_progression_only",
+    "flag_regional_gacha_restrictions": true
+  },
+  "steampipe": {
+    "depot_windows_id": 0,
+    "depot_linux_deck_id": 0,
+    "branch": "staging",
+    "exclude_raw_authoring_json": true
+  },
+  "provenance": {
+    "author_type": "human",
+    "ai_disclosure_category": "none",
+    "reviewed": true
+  }
+}

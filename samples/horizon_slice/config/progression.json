@@ -1,0 +1,48 @@
+{
+  "schema_version": "2.0.0",
+  "id": "prj_horizon_slice",
+  "max_level": 80,
+  "xp_curve": {
+    "formula": "power",
+    "base_xp": 1200,
+    "exponent": 1.65
+  },
+  "awakening_config": {
+    "character_max_tier": 6,
+    "weapon_max_tier": 5,
+    "duplicate_item_converts_to_currency": "cur_prisms"
+  },
+  "skill_trees": [
+    {
+      "character_id": "chr_kaito_ren",
+      "nodes": [
+        {
+          "id": "nod_kaito_root",
+          "name": "Volt Conditioning",
+          "node_type": "stat",
+          "requires_node_ids": [],
+          "cost_item_ids": ["itm_volt_core"],
+          "cost_currency_id": "cur_credits",
+          "cost_amount": 5000,
+          "stat_modifiers": { "atk_pct": 8.0, "poise": 20.0 }
+        },
+        {
+          "id": "nod_kaito_parry_emp",
+          "name": "Breaker Arc Discharge",
+          "node_type": "keystone",
+          "requires_node_ids": ["nod_kaito_root"],
+          "cost_item_ids": ["itm_volt_core"],
+          "cost_currency_id": "cur_credits",
+          "cost_amount": 18000,
+          "stat_modifiers": { "parry_bonus_dmg_pct": 35.0 }
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "author_type": "ai_assisted",
+    "generator": "aznora_bootstrap",
+    "ai_disclosure_category": "pre_generated_data",
+    "reviewed": true
+  }
+}

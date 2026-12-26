@@ -1,0 +1,63 @@
+{
+  "schema_version": "2.0.0",
+  "id": "chr_kaito_ren",
+  "name": "Kaito Ren",
+  "title": "Volt-Breaker Ronin",
+  "role": "playable",
+  "rarity": 5,
+  "element": "volt",
+  "combat_archetype": "breaker",
+  "faction_id": "fac_kestrel_crew",
+  "default_weapon_id": "wpn_storm_greatsword",
+  "home_location_id": "loc_kestrel_safehouse",
+  "rig_contract": {
+    "gltf_path": "assets/characters/kaito_ren.glb",
+    "skeleton_profile": "humanoid_aaa",
+    "height_m": 1.84,
+    "capsule_radius_m": 0.36,
+    "style_overrides": {
+      "realistic_material_set": "assets/materials/kaito_pbr.aznmat",
+      "anime_toon_ramp": "assets/materials/cel_ramp_volt.png",
+      "anime_outline_width_px": 1.8
+    }
+  },
+  "base_stats": {
+    "hp": 1480,
+    "atk": 168,
+    "def": 92,
+    "stamina": 120,
+    "poise": 140,
+    "move_speed_mps": 4.9,
+    "sprint_speed_mps": 8.4,
+    "crit_rate": 0.15,
+    "crit_dmg": 1.65,
+    "wanted_intimidation": 0.45
+  },
+  "personality_tags": ["stoic", "tactical", "loyal_crew", "street_smart"],
+  "allowed_actions": ["melee_combo", "parry", "dodge_roll", "drive_vehicle", "hijack_vehicle", "dialogue", "stealth_takedown", "squad_assist", "ultimate_burst"],
+  "schedule": [
+    { "start_hour": 0, "end_hour": 24, "activity": "safehouse_standby", "location_id": "loc_kestrel_safehouse" }
+  ],
+  "ai_brain": {
+    "mode": "deterministic_utility",
+    "memory_window_events": 32,
+    "perception_range_m": 60,
+    "fov_deg": 140,
+    "can_report_crimes": false
+  },
+  "lod_config": {
+    "min_sim_tier": 0,
+    "persist_when_offscreen": true,
+    "ragdoll_enabled": true
+  },
+  "awakening_tiers": [
+    { "tier": 1, "name": "Static Guard", "stat_bonus_pct": 8.0, "effect_summary": "Perfect parry restores 20% stamina." },
+    { "tier": 2, "name": "EMP Surge", "stat_bonus_pct": 14.0, "effect_summary": "Heavy finisher briefly stalls nearby enemy vehicles." }
+  ],
+  "provenance": {
+    "author_type": "ai_assisted",
+    "generator": "aznora_bootstrap",
+    "ai_disclosure_category": "pre_generated_data",
+    "reviewed": true
+  }
+}

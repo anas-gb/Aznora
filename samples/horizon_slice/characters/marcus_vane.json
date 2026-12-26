@@ -1,0 +1,50 @@
+{
+  "schema_version": "2.0.0",
+  "id": "chr_marcus_vane",
+  "name": "Marcus Vane",
+  "title": "Syndicate Harbor Broker",
+  "role": "quest_npc",
+  "rarity": 4,
+  "element": "none",
+  "combat_archetype": "civilian_noncombat",
+  "faction_id": "fac_crimson_syndicate",
+  "home_location_id": "loc_pier_warehouse",
+  "rig_contract": {
+    "gltf_path": "assets/characters/marcus_vane.glb",
+    "skeleton_profile": "humanoid_aaa",
+    "height_m": 1.80,
+    "capsule_radius_m": 0.35,
+    "style_overrides": {
+      "anime_outline_width_px": 1.5
+    }
+  },
+  "base_stats": {
+    "hp": 900,
+    "atk": 40,
+    "def": 35,
+    "stamina": 100,
+    "poise": 50,
+    "move_speed_mps": 4.0,
+    "sprint_speed_mps": 6.5,
+    "crit_rate": 0.05,
+    "crit_dmg": 1.5
+  },
+  "personality_tags": ["calculating", "fixer", "double_dealer"],
+  "allowed_actions": ["dialogue", "trade", "flee"],
+  "ai_brain": {
+    "mode": "async_llm_dialogue_only",
+    "memory_window_events": 48,
+    "perception_range_m": 30,
+    "can_report_crimes": false
+  },
+  "lod_config": {
+    "min_sim_tier": 1,
+    "persist_when_offscreen": true,
+    "ragdoll_enabled": true
+  },
+  "provenance": {
+    "author_type": "human",
+    "ai_disclosure_category": "none",
+    "reviewed": true
+  }
+}

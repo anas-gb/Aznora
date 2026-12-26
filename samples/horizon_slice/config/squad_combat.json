@@ -1,0 +1,29 @@
+{
+  "schema_version": "2.0.0",
+  "id": "sqd_kestrel_main",
+  "max_active_roster": 4,
+  "default_roster_character_ids": ["chr_kaito_ren", "chr_nova_vega"],
+  "swap_cooldown_seconds": 1.2,
+  "swap_invulnerability_frames": 18,
+  "shared_burst_energy_max": 100,
+  "assist_triggers": [
+    { "id": "parry_assist", "condition": "perfect_parry", "cooldown_seconds": 4.0, "slow_mo_scale": 0.3, "duration_seconds": 1.2 },
+    { "id": "stagger_qte", "condition": "enemy_stagger_break", "cooldown_seconds": 6.0, "slow_mo_scale": 0.4, "duration_seconds": 2.0 },
+    { "id": "bailout_swap", "condition": "vehicle_bailout", "cooldown_seconds": 8.0, "slow_mo_scale": 0.5, "duration_seconds": 1.5 }
+  ],
+  "reactions": [
+    { "name": "EMP Overload", "element_a": "volt", "element_b": "thermal", "bonus_damage_multiplier": 1.85, "effect": "emp_disable_vehicle" },
+    { "name": "Arc Chain", "element_a": "volt", "element_b": "hydro", "bonus_damage_multiplier": 1.6, "effect": "arc_chain" }
+  ],
+  "accessibility_forgiveness": {
+    "parry_bonus_frames_max": 10,
+    "dodge_bonus_frames_max": 10,
+    "colorblind_telegraph_palettes": ["default", "deuteranopia", "protanopia", "tritanopia", "high_contrast"]
+  },
+  "provenance": {
+    "author_type": "ai_assisted",
+    "generator": "aznora_bootstrap",
+    "ai_disclosure_category": "pre_generated_data",
+    "reviewed": true
+  }
+}

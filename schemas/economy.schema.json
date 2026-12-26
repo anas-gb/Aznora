@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aznora.engine/schemas/economy.schema.json",
+  "title": "Aznora Economy, Items & Monetization",
+  "description": "Currencies, item catalog, faucets/sinks, battle pass/marketplace settings, and revenue split rules.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "id", "currencies", "items", "revenue_model", "faucet_sink_targets", "provenance"],
+  "properties": {
+    "schema_version": { "$ref": "common.schema.json#/$defs/semver" },
+    "id": { "$ref": "common.schema.json#/$defs/id_project" },
+    "currencies": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "earn_mode", "max_cap", "tradeable"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id_currency" },
+          "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+          "earn_mode": { "type": "string", "enum": ["in_game_only", "premium_purchasable", "hybrid_earned_or_paid", "azn_platform_credit"] },
+          "max_cap": { "type": "integer", "minimum": 1 },
+          "tradeable": { "type": "boolean" }
+        }
+      }
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "category", "rarity", "max_stack"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id_item" },
+          "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "category": { "type": "string", "enum": ["upgrade_mat", "quest_key", "consumable", "weapon_part", "vehicle_mod", "cosmetic", "gacha_filler"] },
+          "rarity": { "$ref": "common.schema.json#/$defs/rarity" },
+          "max_stack": { "type": "integer", "minimum": 1, "maximum": 999999 }
+        }
+      }
+    },
+    "revenue_model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hub_creator_split_pct", "steam_creator_split_pct", "marketplace_enabled", "battle_pass_enabled"],
+      "properties": {
+        "hub_creator_split_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "steam_creator_split_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "marketplace_enabled": { "type": "boolean" },
+        "battle_pass_enabled": { "type": "boolean" }
+      }
+    },
+    "faucet_sink_targets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["campaign_free_pulls_target", "daily_soft_currency_target", "max_grind_hours_per_awakening"],
+      "properties": {
+        "campaign_free_pulls_target": { "type": "integer", "minimum": 0 },
+        "daily_soft_currency_target": { "type": "integer", "minimum": 0 },
+        "max_grind_hours_per_awakening": { "type": "number", "minimum": 0.5, "maximum": 500 }
+      }
+    },
+    "provenance": { "$ref": "common.schema.json#/$defs/provenance" }
+  }
+}

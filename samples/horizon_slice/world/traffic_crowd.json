@@ -1,0 +1,60 @@
+{
+  "schema_version": "2.0.0",
+  "id": "crd_horizon_bay",
+  "sim_tier_radii_m": {
+    "tier0_hero_max": 150,
+    "tier1_near_max": 400,
+    "tier2_mid_max": 1200,
+    "tier3_statistical_max": 12000
+  },
+  "global_agent_budget": {
+    "max_total_statistical_agents": 15000,
+    "max_active_pedestrians": 2400,
+    "max_active_vehicles": 850,
+    "promotion_batch_per_tick": 64
+  },
+  "district_profiles": [
+    {
+      "district_id": "dst_downtown_spire",
+      "pedestrian_pool": [
+        { "character_id": "chr_commuter_a", "weight": 0.75 },
+        { "character_id": "chr_aegis_officer", "weight": 0.25 }
+      ],
+      "vehicle_pool": [
+        { "vehicle_id": "veh_vortex_gt", "weight": 0.55 },
+        { "vehicle_id": "veh_aegis_interceptor", "weight": 0.45 }
+      ],
+      "hourly_density_curve": {
+        "dawn": 0.3,
+        "day": 0.85,
+        "rush_hour": 1.0,
+        "night": 0.55
+      },
+      "panic_flee_radius_m": 85
+    },
+    {
+      "district_id": "dst_neon_pier",
+      "pedestrian_pool": [
+        { "character_id": "chr_commuter_a", "weight": 0.85 },
+        { "character_id": "chr_aegis_officer", "weight": 0.15 }
+      ],
+      "vehicle_pool": [
+        { "vehicle_id": "veh_vortex_gt", "weight": 0.8 },
+        { "vehicle_id": "veh_aegis_interceptor", "weight": 0.2 }
+      ],
+      "hourly_density_curve": {
+        "dawn": 0.2,
+        "day": 0.6,
+        "rush_hour": 0.9,
+        "night": 0.95
+      },
+      "panic_flee_radius_m": 60
+    }
+  ],
+  "provenance": {
+    "author_type": "ai_assisted",
+    "generator": "aznora_bootstrap",
+    "ai_disclosure_category": "pre_generated_data",
+    "reviewed": true
+  }
+}

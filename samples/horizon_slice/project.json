@@ -1,0 +1,73 @@
+{
+  "schema_version": "2.0.0",
+  "id": "prj_horizon_slice",
+  "name": "Horizon Verdict",
+  "tagline": "A seamless coastal metropolis where open-world heists collide with squad-based elemental action.",
+  "engine_version_min": "0.1.0",
+  "genre_mode": "hybrid_open_world_arpg",
+  "style_mode": "realistic",
+  "allow_live_style_switch": true,
+  "network_mode": "sharded_open_world",
+  "world_bounds_km": {
+    "width_km": 16.0,
+    "length_km": 16.0,
+    "ceiling_km": 4.0,
+    "floor_km": -0.5
+  },
+  "lwc_config": {
+    "canonical_precision": "float64",
+    "fixed_point_unit_mm": 0.1,
+    "physics_double_precision": true
+  },
+  "tick_rates_hz": {
+    "combat_physics": 60,
+    "vehicles_near_ai": 30,
+    "macro_world_sim": 10
+  },
+  "enabled_modules": [
+    "world_partition",
+    "procedural_city",
+    "canon_bible",
+    "squad_combat",
+    "vehicles",
+    "traffic_crowd",
+    "faction_law",
+    "quest_graph",
+    "progression",
+    "gacha_banners",
+    "economy",
+    "radio_audio",
+    "expansion_packs",
+    "multiplayer_authority",
+    "steam_export"
+  ],
+  "target_devices": ["low", "steam_deck", "medium", "high", "ultra"],
+  "rhi_backends": ["vulkan", "dx12", "webgpu"],
+  "entry_paths": {
+    "world_partition": "world/world_partition.json",
+    "city_biome": "world/city_biome.json",
+    "canon_bible": "canon/canon_bible.json",
+    "quality_tiers": "config/quality_tiers.json",
+    "quest_graph": "quests/quest_graph.json",
+    "progression": "config/progression.json",
+    "economy": "economy/economy.json",
+    "faction_law": "factions/faction_law.json",
+    "traffic_crowd": "world/traffic_crowd.json",
+    "squad_combat": "config/squad_combat.json",
+    "audio_loc": "localization/audio_loc.json",
+    "expansion_pack": "config/expansion_pack.json",
+    "steam_export": "config/steam_export.json",
+    "characters_dir": "characters",
+    "weapons_dir": "weapons",
+    "vehicles_dir": "vehicles",
+    "banners_dir": "gacha"
+  },
+  "provenance": {
+    "author_type": "ai_assisted",
+    "generator": "aznora_bootstrap",
+    "model_version": "v2.0",
+    "ai_disclosure_category": "pre_generated_data",
+    "reviewed": true,
+    "reviewer": "aznora_lead_arch"
+  }
+}

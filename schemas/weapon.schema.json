@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aznora.engine/schemas/weapon.schema.json",
+  "title": "Aznora Weapon & Combat Frame Data",
+  "description": "Parameterized melee and ranged/firearm combat frame data (60 Hz canonical frames), parry/poise windows, ballistics, and game-feel presets.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "name",
+    "weapon_class",
+    "rarity",
+    "element",
+    "feel_preset",
+    "base_atk",
+    "attacks",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": { "$ref": "common.schema.json#/$defs/semver" },
+    "id": { "$ref": "common.schema.json#/$defs/id_weapon" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "weapon_class": {
+      "type": "string",
+      "enum": ["greatsword", "katana", "gauntlets", "polearm", "pistol", "rifle", "shotgun", "smg", "launcher", "drone_rig"]
+    },
+    "rarity": { "$ref": "common.schema.json#/$defs/rarity" },
+    "element": { "$ref": "common.schema.json#/$defs/element_type" },
+    "feel_preset": { "type": "string", "enum": ["arcade", "souls_like", "snappy", "tactical_sim"] },
+    "base_atk": { "type": "number", "minimum": 1 },
+    "poise_damage_multiplier": { "type": "number", "minimum": 0, "maximum": 10 },
+    "noise_radius_m": { "type": "number", "minimum": 0, "maximum": 500 },
+    "ballistics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["magazine_size", "rpm", "muzzle_velocity_mps", "effective_range_m", "reload_seconds", "recoil_kick_deg"],
+      "properties": {
+        "magazine_size": { "type": "integer", "minimum": 1, "maximum": 500 },
+        "rpm": { "type": "number", "minimum": 10, "maximum": 2000 },
+        "muzzle_velocity_mps": { "type": "number", "minimum": 20, "maximum": 2000 },
+        "effective_range_m": { "type": "number", "minimum": 5, "maximum": 2000 },
+        "reload_seconds": { "type": "number", "minimum": 0.2, "maximum": 10 },
+        "recoil_kick_deg": { "type": "number", "minimum": 0, "maximum": 15 },
+        "spread_deg": { "type": "number", "minimum": 0, "maximum": 25 },
+        "penetration_rating": { "type": "number", "minimum": 0, "maximum": 10 }
+      }
+    },
+    "attacks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "input_type",
+          "startup_frames",
+          "active_frames",
+          "recovery_frames",
+          "parry_window_frames",
+          "cancel_start_frame",
+          "damage_multiplier",
+          "poise_damage",
+          "hitstop_frames",
+          "knockback_mps",
+          "camera_shake",
+          "stamina_cost"
+        ],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/tag" },
+          "input_type": { "type": "string", "enum": ["light", "heavy", "parry", "counter", "aim_fire", "burst", "drive_by"] },
+          "startup_frames": { "type": "integer", "minimum": 0, "maximum": 120 },
+          "active_frames": { "type": "integer", "minimum": 1, "maximum": 120 },
+          "recovery_frames": { "type": "integer", "minimum": 0, "maximum": 180 },
+          "parry_window_frames": { "type": "integer", "minimum": 0, "maximum": 60 },
+          "cancel_start_frame": { "type": "integer", "minimum": 0, "maximum": 300 },
+          "damage_multiplier": { "type": "number", "minimum": 0, "maximum": 50 },
+          "poise_damage": { "type": "number", "minimum": 0, "maximum": 1000 },
+          "hitstop_frames": { "type": "integer", "minimum": 0, "maximum": 20 },
+          "knockback_mps": { "type": "number", "minimum": 0, "maximum": 60 },
+          "camera_shake": { "type": "number", "minimum": 0, "maximum": 1 },
+          "stamina_cost": { "type": "number", "minimum": 0, "maximum": 200 }
+        }
+      }
+    },
+    "provenance": { "$ref": "common.schema.json#/$defs/provenance" }
+  }
+}

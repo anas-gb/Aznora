@@ -1,0 +1,33 @@
+{
+  "schema_version": "2.0.0",
+  "id": "prj_horizon_slice",
+  "default_locale": "en-US",
+  "supported_locales": ["en-US", "ja-JP", "zh-CN", "es-ES"],
+  "strings": [
+    {
+      "key": "quest.pier_rendezvous.vane_intro",
+      "source_text": "Clock is ticking, Kestrel. Aegis swept the docks ten minutes ago — take the cipher and vanish.",
+      "context": "Pier 9 opening dialogue when player meets Marcus Vane.",
+      "speaker_character_id": "chr_marcus_vane",
+      "vo_asset_path": "assets/audio/vo/pier_vane_intro_en.ogg",
+      "lip_sync_phoneme_path": "assets/audio/lipsync/pier_vane_intro_en.aznph"
+    }
+  ],
+  "radio_stations": [
+    {
+      "id": "rad_neon_wave",
+      "name": "99.7 Neon Wave FM",
+      "genre": "Synthwave / Night Drive",
+      "stream_mode": "adaptive_stem",
+      "track_paths": [
+        "assets/audio/radio/midnight_coastal_drive.ogg",
+        "assets/audio/radio/veridian_rain.ogg"
+      ]
+    }
+  ],
+  "provenance": {
+    "author_type": "human",
+    "ai_disclosure_category": "none",
+    "reviewed": true
+  }
+}

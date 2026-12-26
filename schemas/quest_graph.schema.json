@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aznora.engine/schemas/quest_graph.schema.json",
+  "title": "Aznora Quest Graph & Playtime Estimator",
+  "description": "Directed acyclic campaign structure (Act -> Chapter -> Arc -> Quest) with branching conditions, canon consistency bindings, systemic triggers, and playtime estimation inputs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "campaign_title",
+    "acts",
+    "quests",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": { "$ref": "common.schema.json#/$defs/semver" },
+    "id": { "$ref": "common.schema.json#/$defs/id_world" },
+    "campaign_title": { "type": "string", "minLength": 1, "maxLength": 140 },
+    "acts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "chapters"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id_act" },
+          "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "chapters": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "title", "arc_ids"],
+              "properties": {
+                "id": { "$ref": "common.schema.json#/$defs/id_chapter" },
+                "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+                "arc_ids": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": { "$ref": "common.schema.json#/$defs/id_arc" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "quests": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "act_id",
+          "chapter_id",
+          "arc_id",
+          "title",
+          "category",
+          "location_id",
+          "prerequisite_quest_ids",
+          "required_alive_character_ids",
+          "required_item_ids",
+          "objectives",
+          "playtime_metrics",
+          "rewards",
+          "timeline_order"
+        ],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id_quest" },
+          "act_id": { "$ref": "common.schema.json#/$defs/id_act" },
+          "chapter_id": { "$ref": "common.schema.json#/$defs/id_chapter" },
+          "arc_id": { "$ref": "common.schema.json#/$defs/id_arc" },
+          "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "category": { "type": "string", "enum": ["main", "side", "heist", "bounty", "companion", "endgame_raid"] },
+          "location_id": { "$ref": "common.schema.json#/$defs/id_location" },
+          "timeline_order": { "type": "integer", "minimum": 0 },
+          "recommended_power": { "type": "integer", "minimum": 0 },
+          "prerequisite_quest_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "$ref": "common.schema.json#/$defs/id_quest" }
+          },
+          "required_alive_character_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "$ref": "common.schema.json#/$defs/id_character" }
+          },
+          "required_item_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "$ref": "common.schema.json#/$defs/id_item" }
+          },
+          "required_vehicle_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "$ref": "common.schema.json#/$defs/id_vehicle" }
+          },
+          "objectives": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "type", "summary", "target_location_id"],
+              "properties": {
+                "id": { "$ref": "common.schema.json#/$defs/tag" },
+                "type": { "type": "string", "enum": ["travel", "dialogue", "combat", "defeat_boss", "steal_vehicle", "escape_heat", "interact", "infiltrate", "escort"] },
+                "summary": { "type": "string", "minLength": 1, "maxLength": 240 },
+                "target_location_id": { "$ref": "common.schema.json#/$defs/id_location" },
+                "target_character_id": { "$ref": "common.schema.json#/$defs/id_character" },
+                "target_vehicle_id": { "$ref": "common.schema.json#/$defs/id_vehicle" },
+                "required_heat_tier": { "type": "integer", "minimum": 0, "maximum": 6 },
+                "dialogue_key": { "$ref": "common.schema.json#/$defs/id_string_key" }
+              }
+            }
+          },
+          "playtime_metrics": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["dialogue_word_count", "traversal_distance_m", "combat_seconds", "cutscene_seconds"],
+            "properties": {
+              "dialogue_word_count": { "type": "integer", "minimum": 0 },
+              "traversal_distance_m": { "type": "number", "minimum": 0 },
+              "combat_seconds": { "type": "number", "minimum": 0 },
+              "cutscene_seconds": { "type": "number", "minimum": 0 }
+            }
+          },
+          "rewards": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["xp", "currencies", "item_ids"],
+            "properties": {
+              "xp": { "type": "integer", "minimum": 0 },
+              "currencies": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["currency_id", "amount"],
+                  "properties": {
+                    "currency_id": { "$ref": "common.schema.json#/$defs/id_currency" },
+                    "amount": { "type": "integer", "minimum": 1 }
+                  }
+                }
+              },
+              "item_ids": {
+                "type": "array",
+                "items": { "$ref": "common.schema.json#/$defs/id_item" }
+              },
+              "unlock_banner_id": { "$ref": "common.schema.json#/$defs/id_banner" },
+              "faction_standing_deltas": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["faction_id", "delta"],
+                  "properties": {
+                    "faction_id": { "$ref": "common.schema.json#/$defs/id_faction" },
+                    "delta": { "type": "integer", "minimum": -100, "maximum": 100 }
+                  }
+                }
+              }
+            }
+          },
+          "sets_canon_event_id": { "$ref": "common.schema.json#/$defs/id_event" },
+          "skip_recap_summary": { "type": "string", "maxLength": 240 }
+        }
+      }
+    },
+    "provenance": { "$ref": "common.schema.json#/$defs/provenance" }
+  }
+}

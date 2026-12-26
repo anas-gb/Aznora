@@ -1,0 +1,51 @@
+{
+  "schema_version": "2.0.0",
+  "id": "chr_commuter_a",
+  "name": "Horizon Bay Commuter",
+  "title": "Civilian Pedestrian Archetype",
+  "role": "civilian",
+  "rarity": 1,
+  "element": "none",
+  "combat_archetype": "civilian_noncombat",
+  "faction_id": "fac_citizens",
+  "rig_contract": {
+    "gltf_path": "assets/characters/commuter_a.glb",
+    "skeleton_profile": "humanoid_aaa",
+    "height_m": 1.74,
+    "capsule_radius_m": 0.30,
+    "style_overrides": {
+      "anime_outline_width_px": 1.2
+    }
+  },
+  "base_stats": {
+    "hp": 120,
+    "atk": 5,
+    "def": 5,
+    "stamina": 80,
+    "poise": 15,
+    "move_speed_mps": 1.6,
+    "sprint_speed_mps": 5.5,
+    "crit_rate": 0.01,
+    "crit_dmg": 1.0
+  },
+  "personality_tags": ["civilian", "witness", "commuter"],
+  "allowed_actions": ["dialogue", "call_law", "flee"],
+  "ai_brain": {
+    "mode": "deterministic_utility",
+    "memory_window_events": 4,
+    "perception_range_m": 40,
+    "fov_deg": 150,
+    "can_report_crimes": true
+  },
+  "lod_config": {
+    "min_sim_tier": 3,
+    "persist_when_offscreen": false,
+    "ragdoll_enabled": true
+  },
+  "provenance": {
+    "author_type": "ai_assisted",
+    "generator": "aznora_bootstrap",
+    "ai_disclosure_category": "pre_generated_data",
+    "reviewed": true
+  }
+}

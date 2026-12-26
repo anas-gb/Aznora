@@ -1,0 +1,45 @@
+{
+  "schema_version": "2.0.0",
+  "id": "wpn_pulse_carbine",
+  "name": "VX-9 Pulse Carbine",
+  "weapon_class": "rifle",
+  "rarity": 4,
+  "element": "thermal",
+  "feel_preset": "tactical_sim",
+  "base_atk": 440,
+  "poise_damage_multiplier": 0.75,
+  "noise_radius_m": 160,
+  "ballistics": {
+    "magazine_size": 30,
+    "rpm": 680,
+    "muzzle_velocity_mps": 780,
+    "effective_range_m": 220,
+    "reload_seconds": 1.85,
+    "recoil_kick_deg": 1.6,
+    "spread_deg": 1.1,
+    "penetration_rating": 3.5
+  },
+  "attacks": [
+    {
+      "id": "burst_fire",
+      "input_type": "aim_fire",
+      "startup_frames": 2,
+      "active_frames": 3,
+      "recovery_frames": 6,
+      "parry_window_frames": 0,
+      "cancel_start_frame": 6,
+      "damage_multiplier": 0.95,
+      "poise_damage": 28,
+      "hitstop_frames": 0,
+      "knockback_mps": 1.4,
+      "camera_shake": 0.22,
+      "stamina_cost": 0
+    }
+  ],
+  "provenance": {
+    "author_type": "ai_assisted",
+    "generator": "aznora_bootstrap",
+    "ai_disclosure_category": "pre_generated_data",
+    "reviewed": true
+  }
+}

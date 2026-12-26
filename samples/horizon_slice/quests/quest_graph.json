@@ -1,0 +1,116 @@
+{
+  "schema_version": "2.0.0",
+  "id": "wld_horizon_bay",
+  "campaign_title": "Horizon Verdict: Act I",
+  "acts": [
+    {
+      "id": "act_neon_tide",
+      "title": "Act I — Neon Tide",
+      "chapters": [
+        {
+          "id": "chp_broken_harbor",
+          "title": "Chapter 1 — Broken Harbor",
+          "arc_ids": ["arc_cipher_run"]
+        }
+      ]
+    }
+  ],
+  "quests": [
+    {
+      "id": "qst_pier_rendezvous",
+      "act_id": "act_neon_tide",
+      "chapter_id": "chp_broken_harbor",
+      "arc_id": "arc_cipher_run",
+      "title": "Pier 9 Rendezvous",
+      "category": "main",
+      "location_id": "loc_pier_warehouse",
+      "timeline_order": 10,
+      "recommended_power": 100,
+      "prerequisite_quest_ids": [],
+      "required_alive_character_ids": ["chr_kaito_ren", "chr_nova_vega", "chr_marcus_vane"],
+      "required_item_ids": [],
+      "required_vehicle_ids": ["veh_vortex_gt"],
+      "objectives": [
+        {
+          "id": "drive_to_pier",
+          "type": "travel",
+          "summary": "Drive the Vortex GT to Pier 9 Container Depot.",
+          "target_location_id": "loc_pier_warehouse",
+          "target_vehicle_id": "veh_vortex_gt"
+        },
+        {
+          "id": "meet_vane",
+          "type": "dialogue",
+          "summary": "Meet Marcus Vane inside the container bay.",
+          "target_location_id": "loc_pier_warehouse",
+          "target_character_id": "chr_marcus_vane",
+          "dialogue_key": "quest.pier_rendezvous.vane_intro"
+        }
+      ],
+      "playtime_metrics": {
+        "dialogue_word_count": 780,
+        "traversal_distance_m": 2950,
+        "combat_seconds": 420,
+        "cutscene_seconds": 180
+      },
+      "rewards": {
+        "xp": 4500,
+        "currencies": [
+          { "currency_id": "cur_credits", "amount": 18000 },
+          { "currency_id": "cur_prisms", "amount": 320 }
+        ],
+        "item_ids": ["itm_cipher_key"],
+        "unlock_banner_id": "bnr_volt_ronin",
+        "faction_standing_deltas": [
+          { "faction_id": "fac_aegis_pd", "delta": -10 }
+        ]
+      },
+      "sets_canon_event_id": "evt_pier_deal_start",
+      "skip_recap_summary": "Kaito and Nova secure the Aegis transit cipher from Marcus Vane at Pier 9."
+    },
+    {
+      "id": "qst_harbor_heat_escape",
+      "act_id": "act_neon_tide",
+      "chapter_id": "chp_broken_harbor",
+      "arc_id": "arc_cipher_run",
+      "title": "Blackout Escape",
+      "category": "heist",
+      "location_id": "loc_kestrel_safehouse",
+      "timeline_order": 35,
+      "recommended_power": 180,
+      "prerequisite_quest_ids": ["qst_pier_rendezvous"],
+      "required_alive_character_ids": ["chr_kaito_ren", "chr_nova_vega"],
+      "required_item_ids": ["itm_cipher_key"],
+      "objectives": [
+        {
+          "id": "lose_aegis_heat",
+          "type": "escape_heat",
+          "summary": "Evade the Tier 2 Aegis Interceptor lockdown and reach Kestrel Garage.",
+          "target_location_id": "loc_kestrel_safehouse",
+          "required_heat_tier": 2
+        }
+      ],
+      "playtime_metrics": {
+        "dialogue_word_count": 320,
+        "traversal_distance_m": 3400,
+        "combat_seconds": 540,
+        "cutscene_seconds": 120
+      },
+      "rewards": {
+        "xp": 6200,
+        "currencies": [
+          { "currency_id": "cur_credits", "amount": 32000 },
+          { "currency_id": "cur_prisms", "amount": 640 }
+        ],
+        "item_ids": ["itm_volt_core"]
+      },
+      "skip_recap_summary": "Following Vane's death during the harbor raid, Kaito and Nova escape back to Kestrel Garage."
+    }
+  ],
+  "provenance": {
+    "author_type": "ai_assisted",
+    "generator": "aznora_bootstrap",
+    "ai_disclosure_category": "pre_generated_data",
+    "reviewed": true
+  }
+}

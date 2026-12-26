@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aznora.engine/schemas/expansion_pack.schema.json",
+  "title": "Aznora Expansion Pack (.aznpak) & Save Migration",
+  "description": "Manifest for modular post-launch DLC packs, declarative save-schema migrations, and procedural endgame replayability loops.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "pack_id",
+    "title",
+    "requires_base_version",
+    "save_schema_version",
+    "migrations",
+    "procedural_endgame",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": { "$ref": "common.schema.json#/$defs/semver" },
+    "id": { "$ref": "common.schema.json#/$defs/id_project" },
+    "pack_id": { "type": "string", "pattern": "^pak_[a-z0-9_]{2,48}$" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "requires_base_version": { "$ref": "common.schema.json#/$defs/semver" },
+    "save_schema_version": { "type": "integer", "minimum": 1 },
+    "migrations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from_version", "to_version", "operation", "target_path", "description"],
+        "properties": {
+          "from_version": { "type": "integer", "minimum": 1 },
+          "to_version": { "type": "integer", "minimum": 2 },
+          "operation": { "type": "string", "enum": ["add_field_default", "rename_field", "remap_id", "split_inventory_stack", "deprecate_field"] },
+          "target_path": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "description": { "type": "string", "minLength": 5, "maxLength": 300 }
+        }
+      }
+    },
+    "procedural_endgame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "modes", "rotation_days", "max_difficulty_tier"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "modes": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["tower_abyss", "boss_rush", "daily_heists", "street_races", "faction_turf_wars"] }
+        },
+        "rotation_days": { "type": "integer", "minimum": 1, "maximum": 90 },
+        "max_difficulty_tier": { "type": "integer", "minimum": 1, "maximum": 20 }
+      }
+    },
+    "provenance": { "$ref": "common.schema.json#/$defs/provenance" }
+  }
+}

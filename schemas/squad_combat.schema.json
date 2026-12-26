@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aznora.engine/schemas/squad_combat.schema.json",
+  "title": "Aznora Squad / Tag-Team Combat Rules",
+  "description": "Configures active party roster, swap cooldowns, assist/QTE triggers, elemental/stance reactions, and parry forgiveness presets.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "max_active_roster",
+    "default_roster_character_ids",
+    "swap_cooldown_seconds",
+    "assist_triggers",
+    "reactions",
+    "accessibility_forgiveness",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": { "$ref": "common.schema.json#/$defs/semver" },
+    "id": { "$ref": "common.schema.json#/$defs/id_squad" },
+    "max_active_roster": { "type": "integer", "minimum": 1, "maximum": 4 },
+    "default_roster_character_ids": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": { "$ref": "common.schema.json#/$defs/id_character" }
+    },
+    "swap_cooldown_seconds": { "type": "number", "minimum": 0, "maximum": 15 },
+    "swap_invulnerability_frames": { "type": "integer", "minimum": 0, "maximum": 60 },
+    "shared_burst_energy_max": { "type": "number", "minimum": 50, "maximum": 500 },
+    "assist_triggers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "condition", "cooldown_seconds", "slow_mo_scale", "duration_seconds"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/tag" },
+          "condition": { "type": "string", "enum": ["perfect_parry", "perfect_dodge", "enemy_stagger_break", "heavy_finisher", "vehicle_bailout"] },
+          "cooldown_seconds": { "type": "number", "minimum": 0, "maximum": 60 },
+          "slow_mo_scale": { "type": "number", "minimum": 0.1, "maximum": 1.0 },
+          "duration_seconds": { "type": "number", "minimum": 0.1, "maximum": 10.0 }
+        }
+      }
+    },
+    "reactions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "element_a", "element_b", "bonus_damage_multiplier", "effect"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+          "element_a": { "$ref": "common.schema.json#/$defs/element_type" },
+          "element_b": { "$ref": "common.schema.json#/$defs/element_type" },
+          "bonus_damage_multiplier": { "type": "number", "minimum": 1.0, "maximum": 5.0 },
+          "effect": { "type": "string", "enum": ["overload_blast", "superconduct_shred", "freeze_lock", "arc_chain", "armor_melt", "emp_disable_vehicle"] }
+        }
+      }
+    },
+    "accessibility_forgiveness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["parry_bonus_frames_max", "dodge_bonus_frames_max", "colorblind_telegraph_palettes"],
+      "properties": {
+        "parry_bonus_frames_max": { "type": "integer", "minimum": 0, "maximum": 18 },
+        "dodge_bonus_frames_max": { "type": "integer", "minimum": 0, "maximum": 18 },
+        "colorblind_telegraph_palettes": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["default", "deuteranopia", "protanopia", "tritanopia", "high_contrast"] }
+        }
+      }
+    },
+    "provenance": { "$ref": "common.schema.json#/$defs/provenance" }
+  }
+}

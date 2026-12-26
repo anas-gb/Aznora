@@ -1,0 +1,30 @@
+{
+  "schema_version": "2.0.0",
+  "id": "prj_horizon_slice",
+  "currencies": [
+    { "id": "cur_credits", "name": "Bay Credits", "earn_mode": "in_game_only", "max_cap": 999999999, "tradeable": false },
+    { "id": "cur_prisms", "name": "Volt Prisms", "earn_mode": "hybrid_earned_or_paid", "max_cap": 999999, "tradeable": false },
+    { "id": "cur_azn", "name": "AZN Credits", "earn_mode": "azn_platform_credit", "max_cap": 999999, "tradeable": true }
+  ],
+  "items": [
+    { "id": "itm_cipher_key", "name": "Aegis Transit Cipher", "category": "quest_key", "rarity": 4, "max_stack": 1 },
+    { "id": "itm_volt_core", "name": "Storm Capacitor Core", "category": "upgrade_mat", "rarity": 4, "max_stack": 999 },
+    { "id": "itm_carbon_coil", "name": "Carbon Alloy Coil", "category": "gacha_filler", "rarity": 3, "max_stack": 999 }
+  ],
+  "revenue_model": {
+    "hub_creator_split_pct": 70.0,
+    "steam_creator_split_pct": 85.0,
+    "marketplace_enabled": true,
+    "battle_pass_enabled": true
+  },
+  "faucet_sink_targets": {
+    "campaign_free_pulls_target": 120,
+    "daily_soft_currency_target": 25000,
+    "max_grind_hours_per_awakening": 6.5
+  },
+  "provenance": {
+    "author_type": "human",
+    "ai_disclosure_category": "none",
+    "reviewed": true
+  }
+}
