@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -10,6 +11,7 @@ import pytest
 from jsonschema import ValidationError
 
 from tools.saves.migrate import SaveMigrationError, migrate_save
+from tools.saves.__main__ import _atomic_write
 from tools.validator.registry import build_validator
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -92,3 +94,22 @@ def test_expansion_schema_requires_operation_parameters() -> None:
     manifest["migrations"][0].pop("default_value")
     with pytest.raises(ValidationError):
         validator.validate(manifest)
+
+
+def test_atomic_write_syncs_file_and_parent_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    if os.name != "posix" or not hasattr(os, "O_DIRECTORY"):
+        pytest.skip("directory fsync is only used on POSIX platforms")
+    fsynced_descriptors: list[int] = []
+    real_fsync = os.fsync
+
+    def record_fsync(descriptor: int) -> None:
+        fsynced_descriptors.append(descriptor)
+        real_fsync(descriptor)
+
+    monkeypatch.setattr(os, "fsync", record_fsync)
+    output = tmp_path / "nested" / "save.json"
+
+    _atomic_write(output, b'{"ok": true}\n')
+
+    assert output.read_bytes() == b'{"ok": true}\n'
+    assert len(fsynced_descriptors) == 2

@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import struct
+import stat
 import tempfile
 from typing import Any
 import zlib
@@ -47,6 +48,88 @@ def _valid_pack_path(value: Any) -> bool:
     return not path.is_absolute() and all(part not in ("", ".", "..") for part in path.parts)
 
 
+def _project_files(root: Path, output_rel: str | None):
+    """Yield regular project files; use directory descriptors to avoid symlink races."""
+    if hasattr(os, "fwalk") and os.open in os.supports_dir_fd and hasattr(os, "O_NOFOLLOW"):
+        for directory, subdirectories, filenames, directory_fd in os.fwalk(
+            root, topdown=True, follow_symlinks=False
+        ):
+            directory_path = Path(directory)
+            kept_directories: list[str] = []
+            for name in subdirectories:
+                if name in IGNORED_DIRECTORIES:
+                    continue
+                metadata = os.stat(name, dir_fd=directory_fd, follow_symlinks=False)
+                if stat.S_ISLNK(metadata.st_mode):
+                    raise PackError(
+                        f"symbolic links are not supported: "
+                        f"{(directory_path / name).relative_to(root).as_posix()}"
+                    )
+                if stat.S_ISDIR(metadata.st_mode):
+                    kept_directories.append(name)
+            subdirectories[:] = kept_directories
+
+            for name in filenames:
+                relative = (directory_path / name).relative_to(root)
+                relative_name = relative.as_posix()
+                if relative_name == output_rel:
+                    continue
+                metadata = os.stat(name, dir_fd=directory_fd, follow_symlinks=False)
+                if stat.S_ISLNK(metadata.st_mode):
+                    raise PackError(f"symbolic links are not supported: {relative_name}")
+                if not stat.S_ISREG(metadata.st_mode):
+                    raise PackError(f"non-regular project file is not supported: {relative_name}")
+                try:
+                    descriptor = os.open(
+                        name,
+                        os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0),
+                        dir_fd=directory_fd,
+                    )
+                except OSError as exc:
+                    raise PackError(f"could not securely open project file: {relative_name}") from exc
+                with os.fdopen(descriptor, "rb") as stream:
+                    opened_metadata = os.fstat(stream.fileno())
+                    if not stat.S_ISREG(opened_metadata.st_mode):
+                        raise PackError(f"project file changed while opening: {relative_name}")
+                    data = stream.read(MAX_FILE_BYTES + 1)
+                if len(data) > MAX_FILE_BYTES:
+                    raise PackError(f"project file exceeds size limit: {relative_name}")
+                yield relative, data
+        return
+
+    for path in sorted(root.rglob("*")):
+        relative = path.relative_to(root)
+        if any(part in IGNORED_DIRECTORIES for part in relative.parts):
+            continue
+        try:
+            metadata = path.lstat()
+        except OSError as exc:
+            raise PackError(f"project file cannot be inspected: {relative.as_posix()}") from exc
+        if stat.S_ISLNK(metadata.st_mode):
+            raise PackError(f"symbolic links are not supported: {relative.as_posix()}")
+        if not stat.S_ISREG(metadata.st_mode) or relative.as_posix() == output_rel:
+            continue
+        try:
+            path.resolve(strict=True).relative_to(root)
+            descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+            with os.fdopen(descriptor, "rb") as stream:
+                opened_metadata = os.fstat(stream.fileno())
+                if (
+                    not stat.S_ISREG(opened_metadata.st_mode)
+                    or (opened_metadata.st_dev, opened_metadata.st_ino)
+                    != (metadata.st_dev, metadata.st_ino)
+                ):
+                    raise PackError(f"non-regular project file is not supported: {relative.as_posix()}")
+                data = stream.read(MAX_FILE_BYTES + 1)
+        except PackError:
+            raise
+        except (OSError, ValueError) as exc:
+            raise PackError(f"project file escapes root or cannot be opened: {relative.as_posix()}") from exc
+        if len(data) > MAX_FILE_BYTES:
+            raise PackError(f"project file exceeds size limit: {relative.as_posix()}")
+        yield relative, data
+
+
 def cook_project(project_dir: Path, output_path: Path) -> dict[str, Any]:
     """Cook a directory into an atomically-written, deterministic binary package."""
     root = project_dir.resolve(strict=True)
@@ -73,38 +156,23 @@ def cook_project(project_dir: Path, output_path: Path) -> dict[str, Any]:
 
     source_entries: list[tuple[str, str, bytes, int]] = []
     total_source_bytes = 0
-    for path in sorted(root.rglob("*")):
-        relative = path.relative_to(root)
-        if any(part in IGNORED_DIRECTORIES for part in relative.parts):
-            continue
-        if path.is_symlink():
-            raise PackError(f"symbolic links are not supported: {relative.as_posix()}")
-        if not path.is_file() or relative.as_posix() == output_rel:
-            continue
-        try:
-            resolved = path.resolve(strict=True)
-            resolved.relative_to(root)
-        except (OSError, ValueError) as exc:
-            raise PackError(f"project file escapes project root: {relative.as_posix()}") from exc
-        raw = path.read_bytes()
-        if len(raw) > MAX_FILE_BYTES:
-            raise PackError(f"project file exceeds size limit: {relative.as_posix()}")
+    for relative, raw in _project_files(root, output_rel):
+        relative_name = relative.as_posix()
         total_source_bytes += len(raw)
         if total_source_bytes > MAX_TOTAL_BYTES:
             raise PackError("project exceeds total source size limit")
 
-        relative_name = relative.as_posix()
-        if path.suffix.lower() == ".json":
+        if PurePosixPath(relative_name).suffix.lower() == ".json":
             try:
                 cooked = zlib.compress(_canonical_json(json.loads(raw.decode("utf-8"))), level=9)
             except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
                 raise PackError(f"invalid JSON authoring file: {relative_name}") from exc
             packaged_name = str(PurePosixPath(relative_name).with_suffix(".aznobj"))
-            encoding = "canonical-json+zlib"
         else:
             cooked = raw
             packaged_name = relative_name
-            encoding = "raw"
+        if not _valid_pack_path(packaged_name) or not _valid_pack_path(relative_name):
+            raise PackError(f"project file has a non-portable package path: {relative_name}")
         source_entries.append((packaged_name, relative_name, cooked, len(raw)))
         if len(source_entries) > MAX_FILES:
             raise PackError("project exceeds file count limit")

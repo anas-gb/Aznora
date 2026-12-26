@@ -100,3 +100,12 @@ def test_cooker_rejects_invalid_complete_project_before_packaging(tmp_path: Path
 
     with pytest.raises(PackError, match="project validation failed"):
         cook_project(invalid_project, tmp_path / "invalid.aznpak")
+
+
+def test_cooker_rejects_non_portable_source_names(tmp_path: Path) -> None:
+    source = tmp_path / "project"
+    source.mkdir()
+    (source / "bad:name.txt").write_text("content", encoding="utf-8")
+
+    with pytest.raises(PackError, match="non-portable package path"):
+        cook_project(source, tmp_path / "invalid.aznpak")
