@@ -82,7 +82,7 @@ void test_physics_world_double_precision_and_contacts() {
     world.step(1.0 / 60.0);
     const auto* body = world.body(falling);
     CHECK(body != nullptr);
-    CHECK(body->position.y >= 1.0);
+    CHECK(body->position.y >= 1.89);
     CHECK(body->velocity.y >= 0.0);
 
     aznora::physics::PhysicsWorld first({0.0, 0.0, 0.0});
@@ -102,6 +102,14 @@ void test_physics_world_double_precision_and_contacts() {
         rejected_invalid_step = true;
     }
     CHECK(rejected_invalid_step);
+
+    bool rejected_invalid_body = false;
+    try {
+        (void)world.create_body({{}, {}, -1.0, 1.0, 0.0});
+    } catch (const std::invalid_argument&) {
+        rejected_invalid_body = true;
+    }
+    CHECK(rejected_invalid_body);
 }
 
 void test_dual_aesthetic_render_contract() {
