@@ -51,6 +51,7 @@ target_link_libraries(aznora_ecs INTERFACE aznora_core)
 # ---- engine/world ----
 add_library(aznora_world STATIC
     engine/world/src/world_partition.cpp
+    engine/world/src/city_runtime.cpp
 )
 target_include_directories(aznora_world PUBLIC engine/world/include)
 target_link_libraries(aznora_world PUBLIC aznora_core aznora_ecs)

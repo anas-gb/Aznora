@@ -15,6 +15,7 @@
 #include "aznora/sandbox/event_bus.hpp"
 #include "aznora/sandbox/faction_law.hpp"
 #include "aznora/vehicles/vehicle_sim.hpp"
+#include "aznora/world/city_runtime.hpp"
 #include "aznora/world/world_partition.hpp"
 
 #include <atomic>
@@ -250,6 +251,45 @@ void test_world_partition_streaming_and_tiers() {
     CHECK(wp.classify_sim_tier({0, 0, 0}, {3000, 0, 0}) == aznora::world::SimTier::Tier3Statistical);
 }
 
+void test_city_lane_simulation_and_override_aware_generation() {
+    const auto biome = kSliceDir / "world" / "city_biome.json";
+    auto first = aznora::world::CityRuntime::load_from_json(biome);
+    auto second = aznora::world::CityRuntime::load_from_json(biome);
+    CHECK(first.lanes().size() == 6);
+    CHECK(first.manual_override_count() == 1);
+
+    const auto blocks_a = first.generate_blocks(20261225ULL, 64.0);
+    const auto blocks_b = first.generate_blocks(20261225ULL, 64.0);
+    CHECK(!blocks_a.empty());
+    CHECK(blocks_a.size() == blocks_b.size());
+    for (std::size_t i = 0; i < blocks_a.size() && i < blocks_b.size(); ++i) {
+        CHECK(blocks_a[i].id == blocks_b[i].id);
+        CHECK(blocks_a[i].height_m == blocks_b[i].height_m);
+    }
+    const aznora::core::Vec3d locked_landmark{142.5, 4.0, -88.2};
+    for (const auto& block : blocks_a) {
+        CHECK(block.center.horizontal_distance_sq(locked_landmark) > 64.0 * 64.0 * 0.75 * 0.75);
+    }
+
+    first.set_viewer({120.0, 4.0, -60.0});
+    second.set_viewer({120.0, 4.0, -60.0});
+    CHECK(first.spawn_agents(aznora::world::CityAgentKind::Pedestrian, 1000, 44) == 1);
+    CHECK(second.spawn_agents(aznora::world::CityAgentKind::Pedestrian, 1000, 44) == 1);
+    first.tick(1.0 / 60.0);
+    second.tick(1.0 / 60.0);
+    CHECK(first.agents().size() == second.agents().size());
+    std::size_t promoted = 0;
+    for (std::size_t i = 0; i < first.agents().size(); ++i) {
+        CHECK(first.agents()[i].id == second.agents()[i].id);
+        CHECK(first.agents()[i].position.x == second.agents()[i].position.x);
+        CHECK(first.agents()[i].position.z == second.agents()[i].position.z);
+        if (first.agents()[i].tier != aznora::world::CitySimTier::Statistical) {
+            ++promoted;
+        }
+    }
+    CHECK(promoted <= first.promotion_budget_per_tick());
+}
+
 void test_gacha_engine_pity_and_determinism() {
     const auto banner = aznora::gacha::BannerEngine::load_from_json(kSliceDir / "gacha" / "banner_volt_ronin.json");
     const auto s1 = banner.simulate_pulls(10000, 123456ULL);
@@ -383,6 +423,7 @@ int main() {
     run_test("soa_ecs_generational_safety", test_soa_ecs_generational_safety);
     run_test("json_parser_and_hot_reloader", test_json_parser_and_hot_reloader);
     run_test("world_partition_streaming_and_tiers", test_world_partition_streaming_and_tiers);
+    run_test("city_lane_simulation_and_override_aware_generation", test_city_lane_simulation_and_override_aware_generation);
     run_test("gacha_engine_pity_and_determinism", test_gacha_engine_pity_and_determinism);
     run_test("quest_runtime_progression_and_canon", test_quest_runtime_progression_and_canon);
     run_test("sandbox_event_bus_and_wanted_heat", test_sandbox_event_bus_and_wanted_heat);
