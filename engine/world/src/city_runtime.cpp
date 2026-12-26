@@ -24,9 +24,9 @@ namespace {
 
 [[nodiscard]] std::uint64_t cell_seed(std::uint64_t seed, std::uint64_t district_hash,
                                       std::int64_t x, std::int64_t z) noexcept {
-    auto state = seed ^ district_hash ^
-                 (static_cast<std::uint64_t>(x) * 0x9E3779B185EBCA87ULL) ^
-                 (static_cast<std::uint64_t>(z) * 0xC2B2AE3D27D4EB4FULL);
+    std::uint64_t state = seed ^ district_hash ^
+                          (static_cast<std::uint64_t>(x) * 0x9E3779B185EBCA87ULL) ^
+                          (static_cast<std::uint64_t>(z) * 0xC2B2AE3D27D4EB4FULL);
     return core::splitmix64(state);
 }
 
