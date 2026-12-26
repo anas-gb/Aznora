@@ -1,3 +1,4 @@
+#include "aznora/combat/combat_engine.hpp"
 #include "aznora/core/arena.hpp"
 #include "aznora/core/fixed_timestep.hpp"
 #include "aznora/core/hash.hpp"
@@ -8,6 +9,9 @@
 #include "aznora/ecs/ecs.hpp"
 #include "aznora/gacha/banner_engine.hpp"
 #include "aznora/quest/quest_runtime.hpp"
+#include "aznora/sandbox/event_bus.hpp"
+#include "aznora/sandbox/faction_law.hpp"
+#include "aznora/vehicles/vehicle_sim.hpp"
 #include "aznora/world/world_partition.hpp"
 
 #include <chrono>
@@ -38,7 +42,7 @@ int main(int argc, char** argv) {
         const auto project_json = aznora::core::load_json_file(project_dir / "project.json");
         const auto& entries = project_json.require("entry_paths");
 
-        std::cout << "=== Aznora Engine Runtime v0.2.0 (Phase 2 Core) ===\n";
+        std::cout << "=== Aznora Engine Runtime v0.3.0 (Phase 3 Sandbox & Combat Core) ===\n";
         std::cout << "Project: " << project_json.require_string("name")
                   << " (" << project_json.require_string("id") << ")\n";
         std::cout << "Genre:   " << project_json.require_string("genre_mode")
@@ -62,7 +66,42 @@ int main(int argc, char** argv) {
                   << " | Est. Playtime: " << std::fixed << std::setprecision(3)
                   << quests.total_estimated_hours() << " hrs\n";
 
-        // 3. Deterministic Gacha Simulation (10,000 pulls)
+        // 3. Systemic Sandbox: Event Bus + Faction/Heat + Vehicle + EMP Squad Combat
+        auto law = aznora::sandbox::FactionLawEngine::load_from_json(
+            project_dir / entries.require_string("faction_law"));
+        aznora::sandbox::EventBus bus;
+        bus.subscribe([&law](const aznora::sandbox::SystemicEvent& ev) { law.process_event(ev); });
+        bus.publish({"heist_alarm", 0, "chr_kaito_ren", {2910.0, 2.5, 215.0}, 250.0, true, 1.0, 1.0});
+        bus.flush();
+
+        auto car = aznora::vehicles::VehicleSim::load_from_json(project_dir / "vehicles" / "vortex_gt.json");
+        car.enter_seat(0, "chr_nova_vega");
+        for (int i = 0; i < 90; ++i) {
+            car.tick(1.0 / 30.0, {1.0, 0.0, 0.15, false, true}, 1.0);
+        }
+
+        const auto squad = aznora::combat::SquadConfig::load_from_json(
+            project_dir / entries.require_string("squad_combat"));
+        const auto greatsword = aznora::combat::WeaponDef::load_from_json(project_dir / "weapons" / "storm_greatsword.json");
+        aznora::combat::CombatantState kaito{1480, 140, 140, 120, false, 0, 0, 0, nullptr, aznora::combat::ActionPhase::Idle, 0, 0};
+        aznora::combat::CombatantState target{2200, 120, 120, 100, false, 0, 0, 0, nullptr, aznora::combat::ActionPhase::Idle, 0, 0};
+        const auto* slash = greatsword.find_attack("slash_heavy_1");
+        if (slash && aznora::combat::CombatEngine::start_attack(kaito, *slash)) {
+            for (int f = 0; f < slash->startup_frames; ++f) aznora::combat::CombatEngine::tick_60hz(kaito);
+            const auto hit = aznora::combat::CombatEngine::resolve_hit(kaito, greatsword, *slash, target, "thermal", squad);
+            if (hit.emp_vehicle_disable) car.set_emp_disabled(3.0);
+            std::cout << "[Combat] " << greatsword.name << " -> dmg=" << std::setprecision(1) << hit.damage_dealt
+                      << " reaction=" << hit.reaction_name << " stagger=" << (hit.stagger_broken ? "YES" : "NO")
+                      << " emp_disable=" << (car.is_emp_disabled() ? "YES" : "NO") << "\n";
+        }
+        std::cout << "[Law]   Heat=" << std::setprecision(0) << law.heat_state().heat_score
+                  << " | Tier=" << law.heat_state().active_tier
+                  << " | Dispatch=" << law.heat_state().dispatched_units
+                  << " | Lethal=" << (law.heat_state().lethal_authorized ? "YES" : "NO") << "\n";
+        std::cout << "[Veh]   " << car.name() << " speed=" << std::setprecision(1) << car.speed_kmh()
+                  << " km/h | pos=(" << car.transform().position.x << ", " << car.transform().position.z << ")\n";
+
+        // 4. Deterministic Gacha Simulation (10,000 pulls)
         const std::filesystem::path banners_dir = project_dir / entries.require_string("banners_dir");
         for (const auto& entry : std::filesystem::directory_iterator(banners_dir)) {
             if (entry.path().extension() != ".json") continue;
@@ -76,7 +115,7 @@ int main(int argc, char** argv) {
                       << ", avg_pulls/5*=" << std::setprecision(2) << sim.avg_pulls_per_5_star << "\n";
         }
 
-        // 4. 10,000-Agent Open-World SoA ECS + JobSystem Benchmark
+        // 5. 10,000-Agent Open-World SoA ECS + JobSystem Benchmark
         constexpr std::size_t kAgentCount = 10000;
         aznora::ecs::Registry ecs;
         ecs.reserve_entities(kAgentCount);
@@ -124,7 +163,7 @@ int main(int argc, char** argv) {
                   << " (" << (ms / kTicks) << " ms/tick) | Workers: " << jobs.worker_count() << "\n";
         std::cout << "[LOD]   T0=" << tier_counts[0] << " T1=" << tier_counts[1]
                   << " T2=" << tier_counts[2] << " T3=" << tier_counts[3] << "\n";
-        std::cout << "[OK]    Aznora Phase 2 deterministic core runtime completed cleanly.\n";
+        std::cout << "[OK]    Aznora Phase 3 deterministic runtime completed cleanly.\n";
         return 0;
     } catch (const std::exception& ex) {
         std::cerr << "[ERROR] " << ex.what() << "\n";

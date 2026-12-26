@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.22)
 
 project(AznoraEngine
-    VERSION 0.2.0
-    DESCRIPTION "Aznora Engine - Deterministic C++20 Core Runtime (Phase 2)"
+    VERSION 0.3.0
+    DESCRIPTION "Aznora Engine - Deterministic C++20 Open-World & ARPG Core Runtime (Phase 3)"
     LANGUAGES CXX
 )
 
@@ -69,6 +69,27 @@ add_library(aznora_quest STATIC
 target_include_directories(aznora_quest PUBLIC engine/quest/include)
 target_link_libraries(aznora_quest PUBLIC aznora_core)
 
+# ---- engine/sandbox ----
+add_library(aznora_sandbox STATIC
+    engine/sandbox/src/faction_law.cpp
+)
+target_include_directories(aznora_sandbox PUBLIC engine/sandbox/include)
+target_link_libraries(aznora_sandbox PUBLIC aznora_core)
+
+# ---- engine/combat ----
+add_library(aznora_combat STATIC
+    engine/combat/src/combat_engine.cpp
+)
+target_include_directories(aznora_combat PUBLIC engine/combat/include)
+target_link_libraries(aznora_combat PUBLIC aznora_core)
+
+# ---- engine/vehicles ----
+add_library(aznora_vehicles STATIC
+    engine/vehicles/src/vehicle_sim.cpp
+)
+target_include_directories(aznora_vehicles PUBLIC engine/vehicles/include)
+target_link_libraries(aznora_vehicles PUBLIC aznora_core)
+
 # ---- Headless Runtime CLI ----
 add_executable(aznora_runtime
     engine/runtime/main.cpp
@@ -79,6 +100,9 @@ target_link_libraries(aznora_runtime PRIVATE
     aznora_world
     aznora_gacha
     aznora_quest
+    aznora_sandbox
+    aznora_combat
+    aznora_vehicles
 )
 
 # Install rules for building standalone distributables on user PCs
@@ -89,7 +113,7 @@ install(DIRECTORY schemas DESTINATION ${CMAKE_INSTALL_DATADIR}/aznora)
 
 set(CPACK_PACKAGE_NAME "AznoraEngine")
 set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
-set(CPACK_PACKAGE_VENDOR "Aznora Project")
+set(CPACK_PACKAGE_VENDOR "Aznora Open Source")
 set(CPACK_GENERATOR "ZIP")
 include(CPack)
 
@@ -105,6 +129,9 @@ if(AZNORA_BUILD_TESTS)
         aznora_world
         aznora_gacha
         aznora_quest
+        aznora_sandbox
+        aznora_combat
+        aznora_vehicles
     )
     target_compile_definitions(aznora_cpp_tests PRIVATE
         AZNORA_SOURCE_DIR="${CMAKE_SOURCE_DIR}"

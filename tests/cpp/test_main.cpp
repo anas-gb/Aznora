@@ -1,3 +1,4 @@
+#include "aznora/combat/combat_engine.hpp"
 #include "aznora/core/arena.hpp"
 #include "aznora/core/fixed_timestep.hpp"
 #include "aznora/core/hash.hpp"
@@ -9,6 +10,9 @@
 #include "aznora/ecs/ecs.hpp"
 #include "aznora/gacha/banner_engine.hpp"
 #include "aznora/quest/quest_runtime.hpp"
+#include "aznora/sandbox/event_bus.hpp"
+#include "aznora/sandbox/faction_law.hpp"
+#include "aznora/vehicles/vehicle_sim.hpp"
 #include "aznora/world/world_partition.hpp"
 
 #include <atomic>
@@ -212,6 +216,98 @@ void test_quest_runtime_progression_and_canon() {
     CHECK(std::abs(qr.total_estimated_hours() - 0.712) < 0.005);
 }
 
+void test_sandbox_event_bus_and_wanted_heat() {
+    auto law = aznora::sandbox::FactionLawEngine::load_from_json(kSliceDir / "factions" / "faction_law.json");
+    aznora::sandbox::EventBus bus;
+    bus.subscribe([&](const aznora::sandbox::SystemicEvent& ev) { law.process_event(ev); });
+
+    // Unwitnessed vehicle theft should NOT raise heat
+    bus.publish({"vehicle_theft", 0, "chr_kaito_ren", {0, 0, 0}, 65.0, false, 1.0, 1.0});
+    CHECK(bus.flush() == 1);
+    CHECK(law.heat_state().active_tier == 0);
+
+    // Witnessed theft raises heat to Tier 1 (60 >= 50)
+    bus.publish({"vehicle_theft", 0, "chr_kaito_ren", {0, 0, 0}, 65.0, true, 2.0, 1.0});
+    bus.flush();
+    CHECK(law.heat_state().active_tier == 1);
+    CHECK(!law.heat_state().lethal_authorized);
+
+    // Heist alarm escalates to Tier 2 (240 >= 160) with lethal force
+    bus.publish({"heist_alarm", 0, "chr_kaito_ren", {0, 0, 0}, 250.0, false, 3.0, 1.0});
+    bus.flush();
+    CHECK(law.heat_state().active_tier == 2);
+    CHECK(law.heat_state().lethal_authorized);
+
+    // Breaking LoS for evasion cooldown (45s) clears heat
+    law.tick(20.0, false);
+    CHECK(law.heat_state().active_tier == 2);
+    law.tick(26.0, false);
+    CHECK(law.heat_state().active_tier == 0);
+}
+
+void test_combat_frames_parry_emp_and_squad_swap() {
+    const auto squad = aznora::combat::SquadConfig::load_from_json(kSliceDir / "config" / "squad_combat.json");
+    const auto greatsword = aznora::combat::WeaponDef::load_from_json(kSliceDir / "weapons" / "storm_greatsword.json");
+    const auto* heavy = greatsword.find_attack("slash_heavy_1");
+    const auto* parry = greatsword.find_attack("parry_arc");
+    CHECK(heavy != nullptr && parry != nullptr);
+
+    aznora::combat::CombatantState atk{1480, 140, 140, 120, false, 0, 0, 0, nullptr, aznora::combat::ActionPhase::Idle, 0, 0};
+    aznora::combat::CombatantState def{2000, 100, 100, 120, false, 0, 0, 0, nullptr, aznora::combat::ActionPhase::Idle, 0, 0};
+    CHECK(aznora::combat::CombatEngine::start_attack(atk, *heavy));
+    for (int i = 0; i < heavy->startup_frames; ++i) aznora::combat::CombatEngine::tick_60hz(atk);
+    CHECK(atk.phase == aznora::combat::ActionPhase::Active);
+
+    // Unblocked hit triggers EMP Overload + stagger break
+    const auto hit = aznora::combat::CombatEngine::resolve_hit(atk, greatsword, *heavy, def, "thermal", squad);
+    CHECK(hit.connected && !hit.parried);
+    CHECK(hit.emp_vehicle_disable);
+    CHECK(hit.stagger_broken);
+    CHECK(hit.damage_dealt > 2000.0);
+
+    // Active parry negates damage cleanly
+    def.staggered = false;
+    CHECK(aznora::combat::CombatEngine::start_attack(def, *parry));
+    for (int i = 0; i < parry->startup_frames; ++i) aznora::combat::CombatEngine::tick_60hz(def);
+    const auto parried = aznora::combat::CombatEngine::resolve_hit(atk, greatsword, *heavy, def, "thermal", squad);
+    CHECK(parried.parried);
+    CHECK(parried.damage_dealt == 0.0);
+
+    // Squad swap enforces cooldown and grants invuln frames
+    std::size_t active_slot = 0;
+    double cd = 0.0;
+    aznora::combat::CombatantState nova{};
+    CHECK(aznora::combat::CombatEngine::try_swap_squad_member(1, active_slot, cd, nova, squad));
+    CHECK(active_slot == 1 && nova.invuln_frames == squad.swap_invulnerability_frames);
+    CHECK(!aznora::combat::CombatEngine::try_swap_squad_member(0, active_slot, cd, atk, squad));
+}
+
+void test_vehicle_kinematics_emp_and_destruction() {
+    auto car = aznora::vehicles::VehicleSim::load_from_json(kSliceDir / "vehicles" / "vortex_gt.json");
+    CHECK(car.enter_seat(0, "chr_nova_vega"));
+    CHECK(!car.enter_seat(0, "chr_kaito_ren"));
+
+    for (int i = 0; i < 60; ++i) car.tick(1.0 / 30.0, {1.0, 0.0, 0.0, false, false}, 1.0);
+    const double dry_speed = car.speed_kmh();
+    CHECK(dry_speed > 50.0);
+
+    // Drift detection under steer + handbrake
+    car.tick(1.0 / 30.0, {0.5, 0.0, 0.8, true, false}, 1.0);
+    CHECK(car.is_drifting());
+
+    // EMP disables acceleration
+    car.set_emp_disabled(2.0);
+    CHECK(car.is_emp_disabled());
+    const double before_emp = car.speed_kmh();
+    for (int i = 0; i < 30; ++i) car.tick(1.0 / 30.0, {1.0, 0.0, 0.0, false, true}, 1.0);
+    CHECK(car.speed_kmh() < before_emp);
+
+    // Critical engine damage destroys vehicle
+    car.apply_zone_damage("engine", 500.0);
+    CHECK(car.is_destroyed());
+    CHECK(car.speed_kmh() == 0.0);
+}
+
 }  // namespace
 
 int main() {
@@ -224,6 +320,9 @@ int main() {
     run_test("world_partition_streaming_and_tiers", test_world_partition_streaming_and_tiers);
     run_test("gacha_engine_pity_and_determinism", test_gacha_engine_pity_and_determinism);
     run_test("quest_runtime_progression_and_canon", test_quest_runtime_progression_and_canon);
+    run_test("sandbox_event_bus_and_wanted_heat", test_sandbox_event_bus_and_wanted_heat);
+    run_test("combat_frames_parry_emp_and_squad_swap", test_combat_frames_parry_emp_and_squad_swap);
+    run_test("vehicle_kinematics_emp_and_destruction", test_vehicle_kinematics_emp_and_destruction);
 
     std::cout << "\nSummary: " << g_passed << " passed, " << g_failed << " failed\n";
     return g_failed == 0 ? 0 : 1;
