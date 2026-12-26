@@ -50,8 +50,17 @@ struct CityTierRadii {
 struct GeneratedCityBlock {
     std::string id;
     std::string district_id;
+    std::string biome_id;
     core::Vec3d center{};
     double height_m = 0.0;
+};
+
+struct GeneratedCityRoad {
+    std::string id;
+    std::string district_id;
+    core::Vec3d start{};
+    core::Vec3d end{};
+    double width_m = 0.0;
 };
 
 /// Deterministic road-lane simulation and override-aware city block generation.
@@ -61,6 +70,7 @@ public:
 
     [[nodiscard]] std::vector<GeneratedCityBlock> generate_blocks(
         std::uint64_t seed, double spacing_m) const;
+    [[nodiscard]] std::vector<GeneratedCityRoad> generate_roads(double spacing_m) const;
     [[nodiscard]] std::uint64_t spawn_agents(CityAgentKind kind, std::size_t count,
                                              std::uint64_t seed);
     void set_promotion_budget(std::size_t budget) noexcept { promotion_budget_ = budget; }
@@ -96,7 +106,9 @@ private:
     std::vector<std::vector<std::size_t>> outgoing_lanes_;
     std::vector<District> districts_;
     std::vector<Override> overrides_;
+    std::vector<std::string> biome_ids_;
     std::vector<CityAgent> agents_;
+    double lane_width_m_ = 3.7;
     core::Vec3d viewer_position_{};
     CityTierRadii tier_radii_{};
     std::size_t promotion_budget_ = 64;

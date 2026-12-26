@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from tools.cooker.pak import PackError, cook_project, verify_pack
+from tools.cooker.pak import FORMAT_VERSION, HEADER, MAGIC, _canonical_json
 
 
 def test_cooker_is_deterministic_and_compiles_json_to_binary_entries(tmp_path: Path) -> None:
@@ -61,4 +62,26 @@ def test_verifier_rejects_payload_corruption(tmp_path: Path) -> None:
     pack.write_bytes(raw)
 
     with pytest.raises(PackError, match="checksum mismatch"):
+        verify_pack(pack)
+
+
+@pytest.mark.parametrize(
+    "unsafe_path",
+    ["/absolute/file", "../escape", "a/../escape", "a//b", "C:/windows/file"],
+)
+def test_verifier_rejects_cross_platform_unsafe_entry_paths(tmp_path: Path, unsafe_path: str) -> None:
+    source = tmp_path / "project"
+    source.mkdir()
+    (source / "data.txt").write_text("content", encoding="utf-8")
+    pack = tmp_path / "safe.aznpak"
+    manifest = cook_project(source, pack)
+    manifest["entries"][0]["path"] = unsafe_path
+    payload = b"content"
+    manifest_bytes = _canonical_json(manifest)
+    pack.write_bytes(
+        HEADER.pack(MAGIC, FORMAT_VERSION, len(manifest_bytes), len(payload))
+        + manifest_bytes
+        + payload
+    )
+    with pytest.raises(PackError, match="invalid path"):
         verify_pack(pack)

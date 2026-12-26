@@ -38,6 +38,9 @@ def _canonical_json(value: Any) -> bytes:
 def _valid_pack_path(value: Any) -> bool:
     if not isinstance(value, str) or not value or "\\" in value:
         return False
+    raw_parts = value.split("/")
+    if any(part in ("", ".", "..") or ":" in part for part in raw_parts):
+        return False
     path = PurePosixPath(value)
     return not path.is_absolute() and all(part not in ("", ".", "..") for part in path.parts)
 

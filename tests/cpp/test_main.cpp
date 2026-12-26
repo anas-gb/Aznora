@@ -337,11 +337,28 @@ void test_city_lane_simulation_and_override_aware_generation() {
     CHECK(blocks_a.size() == blocks_b.size());
     for (std::size_t i = 0; i < blocks_a.size() && i < blocks_b.size(); ++i) {
         CHECK(blocks_a[i].id == blocks_b[i].id);
+        CHECK(blocks_a[i].biome_id == blocks_b[i].biome_id);
         CHECK(blocks_a[i].height_m == blocks_b[i].height_m);
     }
     const aznora::core::Vec3d locked_landmark{142.5, 4.0, -88.2};
     for (const auto& block : blocks_a) {
         CHECK(block.center.horizontal_distance_sq(locked_landmark) > 64.0 * 64.0 * 0.75 * 0.75);
+    }
+
+    const auto roads = first.generate_roads(64.0);
+    CHECK(!roads.empty());
+    for (const auto& road : roads) {
+        const double dx = road.end.x - road.start.x;
+        const double dz = road.end.z - road.start.z;
+        const double t = std::clamp(
+            ((locked_landmark.x - road.start.x) * dx +
+             (locked_landmark.z - road.start.z) * dz) / (dx * dx + dz * dz),
+            0.0, 1.0);
+        const double nearest_x = road.start.x + t * dx;
+        const double nearest_z = road.start.z + t * dz;
+        const double offset_x = locked_landmark.x - nearest_x;
+        const double offset_z = locked_landmark.z - nearest_z;
+        CHECK(offset_x * offset_x + offset_z * offset_z >= 8.0 * 8.0);
     }
 
     first.set_viewer({120.0, 4.0, -60.0});
@@ -361,6 +378,14 @@ void test_city_lane_simulation_and_override_aware_generation() {
         }
     }
     CHECK(promoted <= first.promotion_budget_per_tick());
+
+    bool rejected_bad_radii = false;
+    try {
+        first.set_tier_radii({100.0, 50.0, 1200.0});
+    } catch (const std::invalid_argument&) {
+        rejected_bad_radii = true;
+    }
+    CHECK(rejected_bad_radii);
 }
 
 void test_gacha_engine_pity_and_determinism() {

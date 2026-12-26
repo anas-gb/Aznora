@@ -178,7 +178,7 @@ if(AZNORA_BUILD_TESTS)
     add_test(NAME aznora_qa_quest_soak
         COMMAND aznora_qa quest-soak "${CMAKE_SOURCE_DIR}/samples/horizon_slice" 100)
     add_test(NAME aznora_qa_traffic_stress
-        COMMAND aznora_qa traffic-stress "${CMAKE_SOURCE_DIR}/samples/horizon_slice" 1000 60)
+        COMMAND aznora_qa traffic-stress "${CMAKE_SOURCE_DIR}/samples/horizon_slice" 10000 60)
     add_test(NAME aznora_qa_economy_sim
         COMMAND aznora_qa economy-sim "${CMAKE_SOURCE_DIR}/samples/horizon_slice" 30 25000)
 endif()

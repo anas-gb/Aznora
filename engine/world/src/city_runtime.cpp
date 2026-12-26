@@ -39,11 +39,35 @@ namespace {
     return hash;
 }
 
+[[nodiscard]] double point_segment_distance_sq(double px, double pz,
+                                                double ax, double az,
+                                                double bx, double bz) noexcept {
+    const double dx = bx - ax;
+    const double dz = bz - az;
+    const double length_squared = dx * dx + dz * dz;
+    const double t = length_squared > 0.0
+        ? std::clamp(((px - ax) * dx + (pz - az) * dz) / length_squared, 0.0, 1.0)
+        : 0.0;
+    const double nearest_x = ax + t * dx;
+    const double nearest_z = az + t * dz;
+    const double offset_x = px - nearest_x;
+    const double offset_z = pz - nearest_z;
+    return offset_x * offset_x + offset_z * offset_z;
+}
+
 }  // namespace
 
 CityRuntime CityRuntime::load_from_json(const std::filesystem::path& city_biome_path) {
     const auto document = core::load_json_file(city_biome_path);
     CityRuntime city;
+
+    for (const auto& biome : document.require("biomes").as_array()) {
+        const auto biome_id = biome.require_string("id");
+        if (biome_id.empty()) {
+            throw std::invalid_argument("city biome id must not be empty");
+        }
+        city.biome_ids_.push_back(biome_id);
+    }
 
     for (const auto& district_json : document.require("districts").as_array()) {
         District district;
@@ -78,7 +102,13 @@ CityRuntime CityRuntime::load_from_json(const std::filesystem::path& city_biome_
         }
     }
 
-    const auto& arterials = document.require("road_network").require("arterials").as_array();
+    const auto& road_network = document.require("road_network");
+    city.lane_width_m_ = road_network.require_double("lane_width_m");
+    if (!std::isfinite(city.lane_width_m_) || city.lane_width_m_ <= 0.0 ||
+        city.lane_width_m_ > 100.0 || city.biome_ids_.empty()) {
+        throw std::invalid_argument("city biome requires valid lane width and at least one biome");
+    }
+    const auto& arterials = road_network.require("arterials").as_array();
     for (const auto& arterial : arterials) {
         const auto road_id = arterial.require_string("id");
         const double speed_limit = arterial.require_double("speed_limit_kmh") / 3.6;
@@ -120,8 +150,8 @@ CityRuntime CityRuntime::load_from_json(const std::filesystem::path& city_biome_
         }
     }
 
-    if (city.districts_.empty() || city.lanes_.empty()) {
-        throw std::invalid_argument("city biome must define districts and arterial lanes");
+    if (city.districts_.empty() || city.lanes_.empty() || city.biome_ids_.empty()) {
+        throw std::invalid_argument("city biome must define districts, biomes, and arterial lanes");
     }
     return city;
 }
@@ -153,6 +183,7 @@ std::vector<GeneratedCityBlock> CityRuntime::generate_blocks(std::uint64_t seed,
         const auto max_x = static_cast<std::int64_t>(last_x);
         const auto min_z = static_cast<std::int64_t>(first_z);
         const auto max_z = static_cast<std::int64_t>(last_z);
+        if (max_x < min_x || max_z < min_z) continue;
         const auto width = static_cast<std::uint64_t>(max_x - min_x + 1);
         const auto depth = static_cast<std::uint64_t>(max_z - min_z + 1);
         if (width > kMaxCandidateBlocks || depth > kMaxCandidateBlocks ||
@@ -189,12 +220,104 @@ std::vector<GeneratedCityBlock> CityRuntime::generate_blocks(std::uint64_t seed,
                 const double height = district.min_building_height_m +
                     rng.next_unit_double() *
                     (district.max_building_height_m - district.min_building_height_m);
+                const auto biome_index = static_cast<std::size_t>(
+                    rng.next_bounded(static_cast<std::uint64_t>(biome_ids_.size())));
                 blocks.push_back({district.id + "_" + std::to_string(x) + "_" + std::to_string(z),
-                                  district.id, position, height});
+                                  district.id, biome_ids_[biome_index], position, height});
             }
         }
     }
     return blocks;
+}
+
+std::vector<GeneratedCityRoad> CityRuntime::generate_roads(double spacing_m) const {
+    if (!std::isfinite(spacing_m) || spacing_m <= lane_width_m_ ||
+        spacing_m > std::sqrt(std::numeric_limits<double>::max())) {
+        throw std::invalid_argument("procedural road spacing must be finite and wider than a lane");
+    }
+
+    constexpr std::uint64_t kMaxRoadCandidates = 1'000'000;
+    std::uint64_t candidates = 0;
+    std::vector<GeneratedCityRoad> roads;
+    for (const auto& district : districts_) {
+        const double first_x = std::ceil((district.center.x - district.radius_m) / spacing_m);
+        const double last_x = std::floor((district.center.x + district.radius_m) / spacing_m);
+        const double first_z = std::ceil((district.center.z - district.radius_m) / spacing_m);
+        const double last_z = std::floor((district.center.z + district.radius_m) / spacing_m);
+        if (!std::isfinite(first_x) || !std::isfinite(last_x) ||
+            !std::isfinite(first_z) || !std::isfinite(last_z) ||
+            first_x < static_cast<double>(std::numeric_limits<std::int32_t>::min()) ||
+            last_x > static_cast<double>(std::numeric_limits<std::int32_t>::max()) ||
+            first_z < static_cast<double>(std::numeric_limits<std::int32_t>::min()) ||
+            last_z > static_cast<double>(std::numeric_limits<std::int32_t>::max())) {
+            throw std::invalid_argument("procedural road grid exceeds supported coordinates");
+        }
+        const auto min_x = static_cast<std::int64_t>(first_x);
+        const auto max_x = static_cast<std::int64_t>(last_x);
+        const auto min_z = static_cast<std::int64_t>(first_z);
+        const auto max_z = static_cast<std::int64_t>(last_z);
+        if (max_x < min_x || max_z < min_z) continue;
+
+        const auto width = static_cast<std::uint64_t>(max_x - min_x + 1);
+        const auto depth = static_cast<std::uint64_t>(max_z - min_z + 1);
+        if (width > kMaxRoadCandidates || depth > kMaxRoadCandidates ||
+            width * depth > kMaxRoadCandidates - candidates) {
+            throw std::length_error("procedural road generation exceeds candidate limit");
+        }
+        candidates += width * depth;
+
+        const double radius_squared = district.radius_m * district.radius_m;
+        const double lock_clearance = std::max(8.0, lane_width_m_ * 2.0);
+        const double lock_clearance_squared = lock_clearance * lock_clearance;
+        const auto point_is_valid = [&](double x, double z) {
+            const double dx = x - district.center.x;
+            const double dz = z - district.center.z;
+            if (dx * dx + dz * dz > radius_squared) return false;
+            return std::none_of(overrides_.begin(), overrides_.end(), [&](const Override& lock) {
+                return lock.district_id == district.id &&
+                       (x - lock.position.x) * (x - lock.position.x) +
+                       (z - lock.position.z) * (z - lock.position.z) <
+                           lock_clearance_squared;
+            });
+        };
+        const auto segment_is_clear = [&](double ax, double az, double bx, double bz) {
+            return std::none_of(overrides_.begin(), overrides_.end(), [&](const Override& lock) {
+                return lock.district_id == district.id &&
+                       point_segment_distance_sq(lock.position.x, lock.position.z,
+                                                 ax, az, bx, bz) < lock_clearance_squared;
+            });
+        };
+
+        for (auto x = min_x; x <= max_x; ++x) {
+            for (auto z = min_z; z <= max_z; ++z) {
+                const double world_x = static_cast<double>(x) * spacing_m;
+                const double world_z = static_cast<double>(z) * spacing_m;
+                if (!point_is_valid(world_x, world_z)) continue;
+                const core::Vec3d start{world_x, district.center.y, world_z};
+
+                const double east_x = world_x + spacing_m;
+                const double east_z = world_z;
+                if (point_is_valid(east_x, east_z) &&
+                    segment_is_clear(world_x, world_z, east_x, east_z)) {
+                    roads.push_back({district.id + "_road_e_" + std::to_string(x) + "_" +
+                                         std::to_string(z),
+                                     district.id, start,
+                                     {east_x, district.center.y, east_z}, lane_width_m_});
+                }
+
+                const double north_x = world_x;
+                const double north_z = world_z + spacing_m;
+                if (point_is_valid(north_x, north_z) &&
+                    segment_is_clear(world_x, world_z, north_x, north_z)) {
+                    roads.push_back({district.id + "_road_n_" + std::to_string(x) + "_" +
+                                         std::to_string(z),
+                                     district.id, start,
+                                     {north_x, district.center.y, north_z}, lane_width_m_});
+                }
+            }
+        }
+    }
+    return roads;
 }
 
 std::uint64_t CityRuntime::spawn_agents(CityAgentKind kind, std::size_t count,
