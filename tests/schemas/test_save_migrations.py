@@ -33,7 +33,7 @@ def test_migrations_preserve_existing_defaults_and_chain_inventory_operations() 
         "save_schema_version": 1,
         "player": {
             "garage": {"owned_vehicles": ["veh_vortex_gt"]},
-            "inventory": [{"item_id": "itm_old", "quantity": 5}],
+            "inventory": [{"item_id": "itm_old", "description": "itm_old", "quantity": 5}],
         },
     }
     manifest = {
@@ -67,9 +67,9 @@ def test_migrations_preserve_existing_defaults_and_chain_inventory_operations() 
 
     assert migrated["player"]["garage"]["owned_vehicles"] == ["veh_vortex_gt"]
     assert migrated["player"]["inventory"] == [
-        {"item_id": "itm_new", "quantity": 2},
-        {"item_id": "itm_new", "quantity": 2},
-        {"item_id": "itm_new", "quantity": 1},
+        {"item_id": "itm_new", "description": "itm_old", "quantity": 2},
+        {"item_id": "itm_new", "description": "itm_old", "quantity": 2},
+        {"item_id": "itm_new", "description": "itm_old", "quantity": 1},
     ]
     assert migrated["save_schema_version"] == 4
 

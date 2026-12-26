@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path, PurePosixPath
+import re
 import tempfile
 from typing import Any
 
@@ -45,6 +46,10 @@ class ProjectAuthoring:
         if not self.project_dir.is_dir():
             raise AuthoringError("project path must be a directory")
         self.project = json.loads((self.project_dir / "project.json").read_text(encoding="utf-8"))
+        try:
+            build_validator("project.schema.json").validate(self.project)
+        except ValidationError as exc:
+            raise AuthoringError(f"project manifest is invalid: {exc.message}") from exc
 
     def list_documents(self) -> list[str]:
         known = {"project.json"}
@@ -133,6 +138,8 @@ def _set_json_pointer(document: Any, pointer: str, value: Any) -> Any:
     if not pointer.startswith("/"):
         raise AuthoringError("JSON Pointer must be empty or start with '/'")
 
+    if re.search(r"~(?![01])", pointer):
+        raise AuthoringError(f"invalid JSON Pointer escape: {pointer}")
     tokens = [token.replace("~1", "/").replace("~0", "~") for token in pointer[1:].split("/")]
     current = document
     for token in tokens[:-1]:

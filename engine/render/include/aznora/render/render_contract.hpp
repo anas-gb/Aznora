@@ -35,6 +35,29 @@ struct RenderInstance {
     MaterialStyleOverrides material{};
 };
 
+struct PipelineSelection {
+    bool pbr_pass = false;
+    bool anime_cel_pass = false;
+    float pbr_weight = 0.0f;
+    float anime_cel_weight = 0.0f;
+    float outline_width_pixels = 0.0f;
+};
+
+[[nodiscard]] inline PipelineSelection select_pipeline(
+    StyleMode style, const MaterialStyleOverrides& material) noexcept {
+    switch (style) {
+        case StyleMode::RealisticPbr:
+            return {true, false, 1.0f, 0.0f, 0.0f};
+        case StyleMode::AnimeCel:
+            return {false, true, 0.0f, 1.0f,
+                    static_cast<float>(material.outline_width_pixels)};
+        case StyleMode::Hybrid:
+            return {true, true, 0.5f, 0.5f,
+                    static_cast<float>(material.outline_width_pixels)};
+    }
+    return {};
+}
+
 [[nodiscard]] inline RenderInstance make_render_instance(
     const core::LwcTransform& transform,
     const core::Vec3d& camera_origin,

@@ -84,6 +84,12 @@ public:
     [[nodiscard]] std::size_t promotion_budget_per_tick() const noexcept { return promotion_budget_; }
 
 private:
+    struct Biome {
+        std::string id;
+        double min_elevation_m = 0.0;
+        double max_elevation_m = 0.0;
+    };
+
     struct District {
         std::string id;
         core::Vec3d center{};
@@ -106,7 +112,7 @@ private:
     std::vector<std::vector<std::size_t>> outgoing_lanes_;
     std::vector<District> districts_;
     std::vector<Override> overrides_;
-    std::vector<std::string> biome_ids_;
+    std::vector<Biome> biomes_;
     std::vector<CityAgent> agents_;
     double lane_width_m_ = 3.7;
     core::Vec3d viewer_position_{};

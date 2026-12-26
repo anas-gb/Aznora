@@ -133,6 +133,14 @@ void test_dual_aesthetic_render_contract() {
     CHECK(instance.style == aznora::render::StyleMode::Hybrid);
     CHECK(instance.material.is_valid());
     CHECK((!aznora::render::MaterialStyleOverrides{1.1, 0.5, 1.0}.is_valid()));
+    const auto hybrid = aznora::render::select_pipeline(instance.style, instance.material);
+    CHECK(hybrid.pbr_pass && hybrid.anime_cel_pass);
+    CHECK(hybrid.pbr_weight == 0.5f && hybrid.anime_cel_weight == 0.5f);
+    CHECK(hybrid.outline_width_pixels == 2.0f);
+    const auto realistic = aznora::render::select_pipeline(
+        aznora::render::StyleMode::RealisticPbr, instance.material);
+    CHECK(realistic.pbr_pass && !realistic.anime_cel_pass);
+    CHECK(realistic.outline_width_pixels == 0.0f);
 }
 
 void test_spatial_interest_membership_and_limits() {

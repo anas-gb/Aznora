@@ -71,9 +71,20 @@ def _apply_operation(save: dict[str, Any], migration: dict[str, Any]) -> None:
             if isinstance(value, str):
                 return mapping.get(value, value)
             if isinstance(value, list):
-                return [remap(item) for item in value]
+                return [
+                    remap(item) if isinstance(item, (str, list, dict)) else item
+                    for item in value
+                ]
             if isinstance(value, dict):
-                return {field: remap(item) for field, item in value.items()}
+                result: dict[str, Any] = {}
+                for field, item in value.items():
+                    is_id_field = field == "id" or field.endswith("_id") or field.endswith("_ids")
+                    result[field] = (
+                        remap(item)
+                        if is_id_field or isinstance(item, (dict, list))
+                        else item
+                    )
+                return result
             return value
 
         parent[key] = remap(parent[key])
@@ -144,10 +155,18 @@ def migrate_save(
             raise SaveMigrationError("each migration must be an object")
         source = migration.get("from_version")
         destination = migration.get("to_version")
-        if not isinstance(source, int) or isinstance(source, bool) or not isinstance(destination, int) or isinstance(destination, bool):
+        if (
+            not isinstance(source, int)
+            or isinstance(source, bool)
+            or source < 1
+            or not isinstance(destination, int)
+            or isinstance(destination, bool)
+        ):
             raise SaveMigrationError("migration versions must be integers")
         if destination != source + 1:
             raise SaveMigrationError("save migrations must advance exactly one version")
+        if destination > manifest_version:
+            raise SaveMigrationError("migration destination exceeds manifest save_schema_version")
         if source in by_source:
             raise SaveMigrationError(f"ambiguous migrations from save version {source}")
         by_source[source] = migration

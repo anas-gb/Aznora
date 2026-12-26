@@ -55,3 +55,9 @@ def test_studio_rejects_unregistered_documents(tmp_path: Path) -> None:
     (project_dir / "unknown.json").write_text("{}", encoding="utf-8")
     with pytest.raises(AuthoringError, match="no project schema"):
         ProjectAuthoring(project_dir).set_value("unknown.json", "/name", "unsafe")
+
+
+def test_studio_rejects_malformed_json_pointer_escape(tmp_path: Path) -> None:
+    project_dir = _project_copy(tmp_path)
+    with pytest.raises(AuthoringError, match="invalid JSON Pointer escape"):
+        ProjectAuthoring(project_dir).set_value("project.json", "/name~2", "unsafe")

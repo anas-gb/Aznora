@@ -63,10 +63,17 @@ CityRuntime CityRuntime::load_from_json(const std::filesystem::path& city_biome_
 
     for (const auto& biome : document.require("biomes").as_array()) {
         const auto biome_id = biome.require_string("id");
-        if (biome_id.empty()) {
-            throw std::invalid_argument("city biome id must not be empty");
+        const auto& elevation_range = biome.require("elevation_range_m").as_array();
+        if (biome_id.empty() || elevation_range.size() != 2) {
+            throw std::invalid_argument("city biome requires an id and two elevation bounds");
         }
-        city.biome_ids_.push_back(biome_id);
+        const double min_elevation = elevation_range[0].as_double();
+        const double max_elevation = elevation_range[1].as_double();
+        if (!std::isfinite(min_elevation) || !std::isfinite(max_elevation) ||
+            min_elevation > max_elevation) {
+            throw std::invalid_argument("city biome elevation range is invalid");
+        }
+        city.biomes_.push_back({biome_id, min_elevation, max_elevation});
     }
 
     for (const auto& district_json : document.require("districts").as_array()) {
@@ -105,7 +112,7 @@ CityRuntime CityRuntime::load_from_json(const std::filesystem::path& city_biome_
     const auto& road_network = document.require("road_network");
     city.lane_width_m_ = road_network.require_double("lane_width_m");
     if (!std::isfinite(city.lane_width_m_) || city.lane_width_m_ <= 0.0 ||
-        city.lane_width_m_ > 100.0 || city.biome_ids_.empty()) {
+        city.lane_width_m_ > 100.0 || city.biomes_.empty()) {
         throw std::invalid_argument("city biome requires valid lane width and at least one biome");
     }
     const auto& arterials = road_network.require("arterials").as_array();
@@ -150,7 +157,7 @@ CityRuntime CityRuntime::load_from_json(const std::filesystem::path& city_biome_
         }
     }
 
-    if (city.districts_.empty() || city.lanes_.empty() || city.biome_ids_.empty()) {
+    if (city.districts_.empty() || city.lanes_.empty() || city.biomes_.empty()) {
         throw std::invalid_argument("city biome must define districts, biomes, and arterial lanes");
     }
     return city;
@@ -220,10 +227,41 @@ std::vector<GeneratedCityBlock> CityRuntime::generate_blocks(std::uint64_t seed,
                 const double height = district.min_building_height_m +
                     rng.next_unit_double() *
                     (district.max_building_height_m - district.min_building_height_m);
-                const auto biome_index = static_cast<std::size_t>(
-                    rng.next_bounded(static_cast<std::uint64_t>(biome_ids_.size())));
+                std::size_t matching_count = 0;
+                for (std::size_t biome_index = 0; biome_index < biomes_.size(); ++biome_index) {
+                    if (position.y >= biomes_[biome_index].min_elevation_m &&
+                        position.y <= biomes_[biome_index].max_elevation_m) {
+                        ++matching_count;
+                    }
+                }
+                std::size_t biome_index = 0;
+                if (matching_count != 0) {
+                    auto match = rng.next_bounded(static_cast<std::uint64_t>(matching_count));
+                    for (std::size_t candidate = 0; candidate < biomes_.size(); ++candidate) {
+                        if (position.y >= biomes_[candidate].min_elevation_m &&
+                            position.y <= biomes_[candidate].max_elevation_m) {
+                            if (match == 0) {
+                                biome_index = candidate;
+                                break;
+                            }
+                            --match;
+                        }
+                    }
+                } else {
+                    double nearest_distance = std::numeric_limits<double>::infinity();
+                    for (std::size_t candidate = 0; candidate < biomes_.size(); ++candidate) {
+                        const auto& biome = biomes_[candidate];
+                        const double distance = position.y < biome.min_elevation_m
+                            ? biome.min_elevation_m - position.y
+                            : position.y - biome.max_elevation_m;
+                        if (distance < nearest_distance) {
+                            nearest_distance = distance;
+                            biome_index = candidate;
+                        }
+                    }
+                }
                 blocks.push_back({district.id + "_" + std::to_string(x) + "_" + std::to_string(z),
-                                  district.id, biome_ids_[biome_index], position, height});
+                                  district.id, biomes_[biome_index].id, position, height});
             }
         }
     }
