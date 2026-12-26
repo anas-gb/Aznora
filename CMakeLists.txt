@@ -120,6 +120,16 @@ target_link_libraries(aznora_runtime PRIVATE
     aznora_render
 )
 
+# ---- Phase 6 QA Bots ----
+add_executable(aznora_qa
+    engine/qa/src/qa_main.cpp
+)
+target_link_libraries(aznora_qa PRIVATE
+    aznora_core
+    aznora_world
+    aznora_quest
+)
+
 # Install rules for building standalone distributables on user PCs
 include(GNUInstallDirs)
 install(TARGETS aznora_runtime RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
@@ -154,4 +164,10 @@ if(AZNORA_BUILD_TESTS)
         AZNORA_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
     )
     add_test(NAME aznora_cpp_tests COMMAND aznora_cpp_tests)
+    add_test(NAME aznora_qa_quest_soak
+        COMMAND aznora_qa quest-soak "${CMAKE_SOURCE_DIR}/samples/horizon_slice" 100)
+    add_test(NAME aznora_qa_traffic_stress
+        COMMAND aznora_qa traffic-stress "${CMAKE_SOURCE_DIR}/samples/horizon_slice" 1000 60)
+    add_test(NAME aznora_qa_economy_sim
+        COMMAND aznora_qa economy-sim "${CMAKE_SOURCE_DIR}/samples/horizon_slice" 30 25000)
 endif()
