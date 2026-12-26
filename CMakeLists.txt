@@ -101,9 +101,10 @@ target_link_libraries(aznora_physics PUBLIC aznora_core)
 # ---- engine/render ----
 add_library(aznora_render STATIC
     engine/render/src/async_hlod_streamer.cpp
+    engine/render/src/world_hlod_streamer.cpp
 )
 target_include_directories(aznora_render PUBLIC engine/render/include)
-target_link_libraries(aznora_render PUBLIC aznora_core)
+target_link_libraries(aznora_render PUBLIC aznora_core aznora_world)
 
 # ---- engine/net ----
 add_library(aznora_net STATIC

@@ -4,9 +4,29 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
+import tempfile
 
 from .migrate import migrate_save
+from tools.validator.registry import build_validator
+
+
+def _atomic_write(path: Path, content: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary_name: str | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="wb", dir=path.parent, prefix=f".{path.name}.", suffix=".tmp", delete=False
+        ) as temporary:
+            temporary_name = temporary.name
+            temporary.write(content)
+            temporary.flush()
+            os.fsync(temporary.fileno())
+        os.replace(temporary_name, path)
+    finally:
+        if temporary_name and os.path.exists(temporary_name):
+            os.unlink(temporary_name)
 
 
 def main() -> int:
@@ -21,9 +41,10 @@ def main() -> int:
 
     save = json.loads(args.save.read_text(encoding="utf-8"))
     manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
+    build_validator("expansion_pack.schema.json").validate(manifest)
     migrated = migrate_save(save, manifest, args.target_version)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(migrated, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    encoded = (json.dumps(migrated, indent=2, sort_keys=True, allow_nan=False) + "\n").encode("utf-8")
+    _atomic_write(args.output, encoded)
     return 0
 
 

@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <functional>
 #include <future>
+#include <limits>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -29,7 +30,9 @@ public:
     /// The callback runs concurrently on worker threads and must be thread-safe.
     using Loader = std::function<bool(const std::string&)>;
 
-    explicit AsyncHlodStreamer(Loader loader);
+    explicit AsyncHlodStreamer(
+        Loader loader,
+        std::size_t resident_memory_budget = std::numeric_limits<std::size_t>::max());
     ~AsyncHlodStreamer();
 
     AsyncHlodStreamer(const AsyncHlodStreamer&) = delete;
@@ -46,6 +49,9 @@ public:
     [[nodiscard]] HlodState state(const std::string& cell_id) const;
     [[nodiscard]] std::size_t pending_count() const noexcept;
     [[nodiscard]] std::size_t loading_count() const noexcept { return futures_.size(); }
+    [[nodiscard]] std::size_t resident_bytes() const noexcept { return resident_bytes_; }
+    [[nodiscard]] std::size_t reserved_bytes() const noexcept { return reserved_bytes_; }
+    [[nodiscard]] std::size_t resident_memory_budget() const noexcept { return resident_memory_budget_; }
 
 private:
     struct QueuedRequest {
@@ -56,14 +62,19 @@ private:
     struct CellRecord {
         HlodState state = HlodState::Queued;
         QueuedRequest queued;
+        std::size_t estimated_bytes = 0;
     };
 
     struct LoadTask {
         std::string cell_id;
+        std::size_t reserved_bytes = 0;
         std::future<bool> result;
     };
 
     Loader loader_;
+    std::size_t resident_memory_budget_ = 0;
+    std::size_t resident_bytes_ = 0;
+    std::size_t reserved_bytes_ = 0;
     std::unordered_map<std::string, CellRecord> cells_;
     std::vector<LoadTask> futures_;
     std::uint64_t next_sequence_ = 0;

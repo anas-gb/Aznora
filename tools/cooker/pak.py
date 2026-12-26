@@ -11,6 +11,8 @@ import tempfile
 from typing import Any
 import zlib
 
+from tools.validator.semantic import validate_project
+
 MAGIC = b"AZNPAK\x00\x01"
 FORMAT_VERSION = 1
 HEADER = struct.Struct(">8sIQQ")
@@ -50,6 +52,13 @@ def cook_project(project_dir: Path, output_path: Path) -> dict[str, Any]:
     root = project_dir.resolve(strict=True)
     if not root.is_dir():
         raise PackError("project path must be a directory")
+    if (root / "project.json").is_file():
+        validation = validate_project(root)
+        if not validation.ok:
+            details = "; ".join(
+                diagnostic.format_line() for diagnostic in validation.errors[:10]
+            )
+            raise PackError(f"project validation failed before cooking: {details}")
     output = Path(os.path.abspath(output_path))
     if output.is_symlink():
         raise PackError("output path must not be a symbolic link")
@@ -103,8 +112,9 @@ def cook_project(project_dir: Path, output_path: Path) -> dict[str, Any]:
     if not source_entries:
         raise PackError("project contains no files to package")
     source_entries.sort(key=lambda entry: entry[0])
-    if len({entry[0] for entry in source_entries}) != len(source_entries):
-        raise PackError("multiple source files map to the same cooked path")
+    canonical_names = [entry[0].casefold() for entry in source_entries]
+    if len(set(canonical_names)) != len(source_entries):
+        raise PackError("multiple source files map to the same portable cooked path")
 
     payload = bytearray()
     entries: list[dict[str, Any]] = []

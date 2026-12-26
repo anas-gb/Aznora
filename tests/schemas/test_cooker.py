@@ -4,17 +4,20 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import shutil
 
 import pytest
 
 from tools.cooker.pak import PackError, cook_project, verify_pack
 from tools.cooker.pak import FORMAT_VERSION, HEADER, MAGIC, _canonical_json
 
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
 
 def test_cooker_is_deterministic_and_compiles_json_to_binary_entries(tmp_path: Path) -> None:
     source = tmp_path / "project"
     source.mkdir()
-    (source / "project.json").write_text('{"z": 2, "a": [true, 1]}', encoding="utf-8")
+    (source / "metadata.json").write_text('{"z": 2, "a": [true, 1]}', encoding="utf-8")
     (source / "readme.txt").write_text("data", encoding="utf-8")
     first = tmp_path / "one.aznpak"
     second = tmp_path / "two.aznpak"
@@ -24,7 +27,7 @@ def test_cooker_is_deterministic_and_compiles_json_to_binary_entries(tmp_path: P
 
     assert first.read_bytes() == second.read_bytes()
     assert {entry["path"] for entry in manifest["entries"]} == {
-        "project.aznobj",
+        "metadata.aznobj",
         "readme.txt",
     }
     assert verify_pack(first) == manifest
@@ -85,3 +88,15 @@ def test_verifier_rejects_cross_platform_unsafe_entry_paths(tmp_path: Path, unsa
     )
     with pytest.raises(PackError, match="invalid path"):
         verify_pack(pack)
+
+
+def test_cooker_rejects_invalid_complete_project_before_packaging(tmp_path: Path) -> None:
+    project = REPO_ROOT / "samples/horizon_slice"
+    invalid_project = tmp_path / "invalid"
+    shutil.copytree(project, invalid_project)
+    project_manifest = json.loads((invalid_project / "project.json").read_text(encoding="utf-8"))
+    project_manifest["name"] = ""
+    (invalid_project / "project.json").write_text(json.dumps(project_manifest), encoding="utf-8")
+
+    with pytest.raises(PackError, match="project validation failed"):
+        cook_project(invalid_project, tmp_path / "invalid.aznpak")

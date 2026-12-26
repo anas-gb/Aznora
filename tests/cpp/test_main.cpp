@@ -13,6 +13,7 @@
 #include "aznora/quest/quest_runtime.hpp"
 #include "aznora/render/async_hlod_streamer.hpp"
 #include "aznora/physics/physics_world.hpp"
+#include "aznora/render/world_hlod_streamer.hpp"
 #include "aznora/render/render_contract.hpp"
 #include "aznora/sandbox/event_bus.hpp"
 #include "aznora/sandbox/faction_law.hpp"
@@ -211,6 +212,56 @@ void test_async_hlod_priority_budget_and_lifecycle() {
     CHECK(streamer.state("failed") == aznora::render::HlodState::Failed);
     CHECK(streamer.unload("failed"));
     CHECK(streamer.pending_count() == 0);
+}
+
+void test_hlod_memory_budget_and_world_partition_integration() {
+    aznora::render::AsyncHlodStreamer budgeted([](const std::string&) { return true; }, 10);
+    CHECK(budgeted.request({"large", 2.0, 8}));
+    CHECK(budgeted.request({"small", 1.0, 5}));
+    CHECK(budgeted.dispatch(20, 2) == 1);
+    CHECK(budgeted.reserved_bytes() == 8);
+    for (int i = 0; i < 100 && budgeted.loading_count() != 0; ++i) {
+        (void)budgeted.poll();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    (void)budgeted.poll();
+    CHECK(budgeted.resident_bytes() == 8);
+    CHECK(budgeted.reserved_bytes() == 0);
+    CHECK(budgeted.dispatch(20, 1) == 0);
+    CHECK(budgeted.unload("large"));
+    CHECK(budgeted.resident_bytes() == 0);
+    CHECK(budgeted.dispatch(20, 1) == 1);
+    for (int i = 0; i < 100 && budgeted.loading_count() != 0; ++i) {
+        (void)budgeted.poll();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    (void)budgeted.poll();
+    CHECK(budgeted.resident_bytes() == 5);
+
+    const auto partition = aznora::world::WorldPartition::load_from_json(
+        kSliceDir / "world" / "world_partition.json",
+        kSliceDir / "world" / "traffic_crowd.json");
+    aznora::render::WorldHlodStreamer world_streamer(
+        partition, [](const std::string&) { return true; }, 1024);
+    const std::vector<aznora::render::HlodCellInput> cells{
+        {"near-cell", {100.0, 0.0, 0.0}, 512},
+        {"far-cell", {2000.0, 0.0, 0.0}, 512}
+    };
+    world_streamer.update({0.0, 0.0, 0.0}, cells);
+    CHECK(world_streamer.streaming_state("near-cell") == aznora::world::StreamingState::Active);
+    CHECK(world_streamer.streaming_state("far-cell") == aznora::world::StreamingState::Unloaded);
+    CHECK(world_streamer.dispatch(1024, 2) == 1);
+    for (int i = 0; i < 100 && world_streamer.resident_bytes() == 0; ++i) {
+        (void)world_streamer.poll();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    (void)world_streamer.poll();
+    CHECK(world_streamer.hlod_state("near-cell") == aznora::render::HlodState::Resident);
+    CHECK(world_streamer.resident_bytes() == 512);
+
+    world_streamer.update({2000.0, 0.0, 0.0}, cells);
+    CHECK(world_streamer.streaming_state("near-cell") == aznora::world::StreamingState::Unloaded);
+    CHECK(world_streamer.resident_bytes() == 0);
 }
 
 void test_deterministic_rng_reproducible() {
@@ -525,6 +576,7 @@ int main() {
     run_test("dual_aesthetic_render_contract", test_dual_aesthetic_render_contract);
     run_test("spatial_interest_membership_and_limits", test_spatial_interest_membership_and_limits);
     run_test("async_hlod_priority_budget_and_lifecycle", test_async_hlod_priority_budget_and_lifecycle);
+    run_test("hlod_memory_budget_and_world_partition_integration", test_hlod_memory_budget_and_world_partition_integration);
     run_test("deterministic_rng_reproducible", test_deterministic_rng_reproducible);
     run_test("frame_arena_and_fixed_clock", test_frame_arena_and_fixed_clock);
     run_test("job_system_parallel_for", test_job_system_parallel_for);
