@@ -91,11 +91,17 @@ def _apply_operation(save: dict[str, Any], migration: dict[str, Any]) -> None:
             raise SaveMigrationError(f"split_inventory_stack target must be an array: {path!r}")
         split: list[Any] = []
         for stack in inventory:
-            if not isinstance(stack, dict) or not isinstance(stack.get("quantity"), int):
+            if (
+                not isinstance(stack, dict)
+                or not isinstance(stack.get("quantity"), int)
+                or isinstance(stack.get("quantity"), bool)
+            ):
                 raise SaveMigrationError("inventory stacks must be objects with integer quantity values")
             quantity = stack["quantity"]
             if quantity < 0:
                 raise SaveMigrationError("inventory stack quantity cannot be negative")
+            if quantity > 0 and (quantity + max_stack - 1) // max_stack > 1_000_000 - len(split):
+                raise SaveMigrationError("inventory migration exceeds the one-million-stack limit")
             if quantity == 0:
                 continue
             remaining = quantity

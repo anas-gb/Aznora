@@ -1,6 +1,6 @@
 # Building Aznora Engine on Your PC (Windows / Linux / macOS)
 
-Aznora Engine Phase 2 has **zero external dependencies** — only **CMake 3.22+** and a **C++20 compiler** (Visual Studio 2022 MSVC on Windows, GCC 13+ / Clang 16+ on Linux, or AppleClang on macOS).
+The headless Aznora engine and offline tooling have **zero external C++ dependencies** — only **CMake 3.22+** and a **C++20 compiler** (Visual Studio 2022 MSVC on Windows, GCC 13+ / Clang 16+ on Linux, or AppleClang on macOS). The Python validator, cooker, save migrator, project authoring tools, and export drafter use the dependencies in `requirements-dev.txt`.
 
 ## 1. Windows (Visual Studio 2022+ — Build Distributable ZIP for Others)
 
@@ -31,10 +31,23 @@ cmake --preset release
 cmake --build --preset release
 ctest --preset release
 ./build/release/aznora_runtime samples/horizon_slice
+./build/release/aznora_qa quest-soak samples/horizon_slice 100
+./build/release/aznora_qa traffic-stress samples/horizon_slice 10000 600
+./build/release/aznora_qa economy-sim samples/horizon_slice 30 25000
 
 # Create distributable zip package
 cpack --config build/release/CPackConfig.cmake
 ```
+
+Cook and verify a binary project package, then draft offline Steam export metadata:
+
+```bash
+python -m tools.cooker cook samples/horizon_slice /tmp/horizon.aznpak
+python -m tools.cooker verify /tmp/horizon.aznpak
+python -m tools.exporter samples/horizon_slice /tmp/horizon.aznpak /tmp/horizon-steam-draft
+```
+
+The export command only creates local draft files; it does not connect to Steamworks or publish a build.
 
 ## 3. Developer Sanitizer Build (ASan + UBSan + Warnings-as-Errors)
 

@@ -9,7 +9,9 @@
 #include "aznora/core/rng.hpp"
 #include "aznora/ecs/ecs.hpp"
 #include "aznora/gacha/banner_engine.hpp"
+#include "aznora/net/interest_manager.hpp"
 #include "aznora/quest/quest_runtime.hpp"
+#include "aznora/render/async_hlod_streamer.hpp"
 #include "aznora/physics/physics_world.hpp"
 #include "aznora/render/render_contract.hpp"
 #include "aznora/sandbox/event_bus.hpp"
@@ -25,6 +27,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <numeric>
 #include <stdexcept>
 #include <string>
@@ -130,6 +133,76 @@ void test_dual_aesthetic_render_contract() {
     CHECK(instance.style == aznora::render::StyleMode::Hybrid);
     CHECK(instance.material.is_valid());
     CHECK((!aznora::render::MaterialStyleOverrides{1.1, 0.5, 1.0}.is_valid()));
+}
+
+void test_spatial_interest_membership_and_limits() {
+    aznora::net::InterestManager manager({5.0, 10.0, 2});
+    manager.upsert_entity(7, {-1.0, 0.0, 0.0});
+    manager.upsert_entity(2, {1.0, 0.0, 0.0});
+    manager.upsert_entity(3, {4.0, 0.0, 0.0});
+    manager.upsert_entity(4, {10.1, 0.0, 0.0});
+
+    const auto entered = manager.update_client(1, {0.0, 0.0, 0.0});
+    CHECK(entered.entered == (std::vector<std::uint64_t>{2, 7}));
+    CHECK(entered.exited.empty());
+    CHECK(manager.subscriptions(1).size() == 2);
+
+    const auto unchanged = manager.update_client(1, {0.0, 0.0, 0.0});
+    CHECK(unchanged.entered.empty() && unchanged.exited.empty());
+    manager.upsert_entity(2, {50.0, 0.0, 0.0});
+    manager.remove_entity(7);
+    const auto exited = manager.update_client(1, {0.0, 0.0, 0.0});
+    CHECK(exited.exited == (std::vector<std::uint64_t>{2, 7}));
+    CHECK(manager.remove_client(1));
+    CHECK(!manager.remove_client(1));
+
+    bool rejected_infinite_position = false;
+    try {
+        manager.upsert_entity(9, {std::numeric_limits<double>::infinity(), 0.0, 0.0});
+    } catch (const std::invalid_argument&) {
+        rejected_infinite_position = true;
+    }
+    CHECK(rejected_infinite_position);
+}
+
+void test_async_hlod_priority_budget_and_lifecycle() {
+    aznora::render::AsyncHlodStreamer streamer([](const std::string& cell_id) {
+        return cell_id != "failed";
+    });
+    CHECK(streamer.request({"low", 1.0, 5}));
+    CHECK(streamer.request({"middle", 5.0, 5}));
+    CHECK(streamer.request({"high", 9.0, 5}));
+    CHECK(streamer.dispatch(10, 2) == 2);
+    CHECK(streamer.state("high") == aznora::render::HlodState::Loading);
+    CHECK(streamer.state("middle") == aznora::render::HlodState::Loading);
+    CHECK(streamer.state("low") == aznora::render::HlodState::Queued);
+
+    for (int i = 0; i < 100 && streamer.loading_count() != 0; ++i) {
+        (void)streamer.poll();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    (void)streamer.poll();
+    CHECK(streamer.loading_count() == 0);
+    CHECK(streamer.state("high") == aznora::render::HlodState::Resident);
+    CHECK(streamer.state("middle") == aznora::render::HlodState::Resident);
+    CHECK(streamer.dispatch(5, 1) == 1);
+    for (int i = 0; i < 100 && streamer.loading_count() != 0; ++i) {
+        (void)streamer.poll();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    (void)streamer.poll();
+    CHECK(streamer.state("low") == aznora::render::HlodState::Resident);
+
+    CHECK(streamer.request({"failed", 2.0, 1}));
+    CHECK(streamer.dispatch(1, 1) == 1);
+    for (int i = 0; i < 100 && streamer.loading_count() != 0; ++i) {
+        (void)streamer.poll();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    (void)streamer.poll();
+    CHECK(streamer.state("failed") == aznora::render::HlodState::Failed);
+    CHECK(streamer.unload("failed"));
+    CHECK(streamer.pending_count() == 0);
 }
 
 void test_deterministic_rng_reproducible() {
@@ -417,6 +490,8 @@ int main() {
     run_test("lwc_floating_origin_and_fixed_point", test_lwc_floating_origin_and_fixed_point);
     run_test("physics_world_double_precision_and_contacts", test_physics_world_double_precision_and_contacts);
     run_test("dual_aesthetic_render_contract", test_dual_aesthetic_render_contract);
+    run_test("spatial_interest_membership_and_limits", test_spatial_interest_membership_and_limits);
+    run_test("async_hlod_priority_budget_and_lifecycle", test_async_hlod_priority_budget_and_lifecycle);
     run_test("deterministic_rng_reproducible", test_deterministic_rng_reproducible);
     run_test("frame_arena_and_fixed_clock", test_frame_arena_and_fixed_clock);
     run_test("job_system_parallel_for", test_job_system_parallel_for);

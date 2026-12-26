@@ -59,6 +59,7 @@ CityRuntime CityRuntime::load_from_json(const std::filesystem::path& city_biome_
         district.max_building_height_m = heights[1].as_double();
         if (district.id.empty() || !finite(district.center) ||
             !std::isfinite(district.radius_m) || district.radius_m <= 0.0 ||
+            district.radius_m > std::sqrt(std::numeric_limits<double>::max()) ||
             !std::isfinite(district.density) || district.density < 0.0 || district.density > 1.0 ||
             !std::isfinite(district.min_building_height_m) ||
             !std::isfinite(district.max_building_height_m) ||
@@ -81,7 +82,8 @@ CityRuntime CityRuntime::load_from_json(const std::filesystem::path& city_biome_
     for (const auto& arterial : arterials) {
         const auto road_id = arterial.require_string("id");
         const double speed_limit = arterial.require_double("speed_limit_kmh") / 3.6;
-        if (road_id.empty() || !std::isfinite(speed_limit) || speed_limit <= 0.0) {
+        if (road_id.empty() || !std::isfinite(speed_limit) || speed_limit <= 0.0 ||
+            speed_limit > 300.0) {
             throw std::invalid_argument("invalid arterial road definition");
         }
         const bool bidirectional = arterial.require_bool("bidirectional");
@@ -103,7 +105,7 @@ CityRuntime CityRuntime::load_from_json(const std::filesystem::path& city_biome_
         for (std::size_t i = 0; i + 1 < road_nodes.size(); ++i) {
             const auto add_lane = [&](std::size_t from, std::size_t to, std::string suffix) {
                 const double length = (city.nodes_[to] - city.nodes_[from]).length();
-                if (!std::isfinite(length) || length <= 1e-6) {
+                if (!std::isfinite(length) || length < 1.0) {
                     throw std::invalid_argument("road segment must have distinct control points");
                 }
                 const auto lane_index = city.lanes_.size();
@@ -126,7 +128,8 @@ CityRuntime CityRuntime::load_from_json(const std::filesystem::path& city_biome_
 
 std::vector<GeneratedCityBlock> CityRuntime::generate_blocks(std::uint64_t seed,
                                                               double spacing_m) const {
-    if (!std::isfinite(spacing_m) || spacing_m <= 0.0) {
+    if (!std::isfinite(spacing_m) || spacing_m <= 0.0 ||
+        spacing_m > std::sqrt(std::numeric_limits<double>::max())) {
         throw std::invalid_argument("city block spacing must be finite and positive");
     }
 
@@ -199,6 +202,10 @@ std::uint64_t CityRuntime::spawn_agents(CityAgentKind kind, std::size_t count,
     if (lanes_.empty() && count != 0) {
         throw std::logic_error("cannot spawn city agents without lane data");
     }
+    constexpr std::size_t kMaxCityAgents = 1'000'000;
+    if (count > kMaxCityAgents - std::min(agents_.size(), kMaxCityAgents)) {
+        throw std::length_error("city agent count exceeds the one-million-agent runtime limit");
+    }
     if (count > std::numeric_limits<std::uint64_t>::max() - next_agent_id_) {
         throw std::overflow_error("city agent identifier space exhausted");
     }
@@ -253,11 +260,28 @@ void CityRuntime::tick(double delta_seconds) {
     ++tick_index_;
 }
 
+void CityRuntime::set_tier_radii(CityTierRadii radii) {
+    if (!std::isfinite(radii.hero_max_m) || !std::isfinite(radii.near_max_m) ||
+        !std::isfinite(radii.mid_max_m) || radii.hero_max_m < 0.0 ||
+        radii.mid_max_m > std::sqrt(std::numeric_limits<double>::max()) ||
+        radii.near_max_m <= radii.hero_max_m || radii.mid_max_m <= radii.near_max_m) {
+        throw std::invalid_argument("city simulation tier radii must be finite and strictly increasing");
+    }
+    tier_radii_ = radii;
+}
+
+void CityRuntime::set_viewer(core::Vec3d viewer_position) {
+    if (!finite(viewer_position)) {
+        throw std::invalid_argument("city viewer position must be finite");
+    }
+    viewer_position_ = viewer_position;
+}
+
 CitySimTier CityRuntime::tier_for(const core::Vec3d& position) const noexcept {
     const auto distance_squared = position.horizontal_distance_sq(viewer_position_);
-    if (distance_squared <= 150.0 * 150.0) return CitySimTier::Hero;
-    if (distance_squared <= 400.0 * 400.0) return CitySimTier::Near;
-    if (distance_squared <= 1200.0 * 1200.0) return CitySimTier::Mid;
+    if (distance_squared <= tier_radii_.hero_max_m * tier_radii_.hero_max_m) return CitySimTier::Hero;
+    if (distance_squared <= tier_radii_.near_max_m * tier_radii_.near_max_m) return CitySimTier::Near;
+    if (distance_squared <= tier_radii_.mid_max_m * tier_radii_.mid_max_m) return CitySimTier::Mid;
     return CitySimTier::Statistical;
 }
 

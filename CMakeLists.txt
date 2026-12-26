@@ -99,9 +99,18 @@ target_include_directories(aznora_physics PUBLIC engine/physics/include)
 target_link_libraries(aznora_physics PUBLIC aznora_core)
 
 # ---- engine/render ----
-add_library(aznora_render INTERFACE)
-target_include_directories(aznora_render INTERFACE engine/render/include)
-target_link_libraries(aznora_render INTERFACE aznora_core)
+add_library(aznora_render STATIC
+    engine/render/src/async_hlod_streamer.cpp
+)
+target_include_directories(aznora_render PUBLIC engine/render/include)
+target_link_libraries(aznora_render PUBLIC aznora_core)
+
+# ---- engine/net ----
+add_library(aznora_net STATIC
+    engine/net/src/interest_manager.cpp
+)
+target_include_directories(aznora_net PUBLIC engine/net/include)
+target_link_libraries(aznora_net PUBLIC aznora_core)
 
 # ---- Headless Runtime CLI ----
 add_executable(aznora_runtime
@@ -118,6 +127,7 @@ target_link_libraries(aznora_runtime PRIVATE
     aznora_vehicles
     aznora_physics
     aznora_render
+    aznora_net
 )
 
 # ---- Phase 6 QA Bots ----
@@ -159,6 +169,7 @@ if(AZNORA_BUILD_TESTS)
         aznora_vehicles
         aznora_physics
         aznora_render
+        aznora_net
     )
     target_compile_definitions(aznora_cpp_tests PRIVATE
         AZNORA_SOURCE_DIR="${CMAKE_SOURCE_DIR}"

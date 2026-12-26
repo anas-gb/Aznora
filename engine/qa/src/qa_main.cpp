@@ -102,6 +102,15 @@ int traffic_stress(const std::filesystem::path& project, std::size_t agents,
     if (max_agents <= 0 || agents > static_cast<std::size_t>(max_agents)) {
         throw std::invalid_argument("requested agent count exceeds the authored statistical budget");
     }
+    const auto promotion_batch = budget.require_i64("promotion_batch_per_tick");
+    if (promotion_batch < 0) {
+        throw std::invalid_argument("promotion batch budget cannot be negative");
+    }
+    const auto& radii = crowd.require("sim_tier_radii_m");
+    city.set_promotion_budget(static_cast<std::size_t>(promotion_batch));
+    city.set_tier_radii({radii.require_double("tier0_hero_max"),
+                         radii.require_double("tier1_near_max"),
+                         radii.require_double("tier2_mid_max")});
     city.set_viewer({142.5, 4.0, -88.2});
     (void)city.spawn_agents(aznora::world::CityAgentKind::Pedestrian, agents, 987654321ULL);
 

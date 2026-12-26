@@ -41,6 +41,12 @@ struct CityAgent {
     core::Vec3d position{};
 };
 
+struct CityTierRadii {
+    double hero_max_m = 150.0;
+    double near_max_m = 400.0;
+    double mid_max_m = 1200.0;
+};
+
 struct GeneratedCityBlock {
     std::string id;
     std::string district_id;
@@ -57,7 +63,9 @@ public:
         std::uint64_t seed, double spacing_m) const;
     [[nodiscard]] std::uint64_t spawn_agents(CityAgentKind kind, std::size_t count,
                                              std::uint64_t seed);
-    void set_viewer(core::Vec3d viewer_position) noexcept { viewer_position_ = viewer_position; }
+    void set_promotion_budget(std::size_t budget) noexcept { promotion_budget_ = budget; }
+    void set_tier_radii(CityTierRadii radii);
+    void set_viewer(core::Vec3d viewer_position);
     void tick(double delta_seconds);
 
     [[nodiscard]] const std::vector<CityLane>& lanes() const noexcept { return lanes_; }
@@ -90,6 +98,7 @@ private:
     std::vector<Override> overrides_;
     std::vector<CityAgent> agents_;
     core::Vec3d viewer_position_{};
+    CityTierRadii tier_radii_{};
     std::size_t promotion_budget_ = 64;
     std::uint64_t next_agent_id_ = 1;
     std::uint64_t tick_index_ = 0;
