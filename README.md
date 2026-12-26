@@ -135,7 +135,7 @@ Measured on Linux Release (`g++ 13.3`, single-process headless runtime, [`sample
 - [x] **Phase 1 — Foundation & Schemas:** 19 Draft 2020-12 JSON Schemas, semantic/canon/budget validator CLI, `horizon_slice`, ADRs, CI.
 - [x] **Phase 2 — Deterministic Core Runtime:** C++20/CMake, 64-bit LWC math, Xoshiro256\*\* RNG, `FrameArena`, `JobSystem`, SoA ECS, JSON parser, `HotReloader`, `WorldPartition`, `BannerEngine`, `QuestRuntime`.
 - [x] **Phase 3 — Sandbox, Combat & Vehicles:** Deferred spatial `EventBus`, `FactionLawEngine` (Wanted/Heat), 60 Hz `CombatEngine` (parry/poise/EMP/squad swap), `VehicleSim` (kinematics/drift/damage zones), golden tests.
-- [ ] **Phase 4 — Physics & Dual-Aesthetic Renderer:** Jolt Physics 3D (`DOUBLE_PRECISION`), Vulkan/DX12/WebGPU RHI, Realistic PBR / Anime Cel / Hybrid pipelines, HLOD async streaming.
+- [ ] **Phase 4 — Physics & Dual-Aesthetic Renderer:** Foundation added: a dependency-free double-precision sphere-physics prototype and shared PBR / Anime Cel / Hybrid camera-relative render contract. Remaining: Jolt Physics 3D (`DOUBLE_PRECISION`), Vulkan/DX12/WebGPU RHI backends, production pipelines, and HLOD async streaming.
 - [ ] **Phase 5 — Living Cities at Scale:** 10k+ pedestrian & traffic lane-graph sim, procedural city/road/biome generator with manual override locks, versioned save migration engine.
 - [ ] **Phase 6 — Cooker & Automated QA Bots:** Binary `.aznpak` compiler, Quest Soak Bot (100×), Traffic Stress Bot, Economy Simulator.
 - [ ] **Phase 7 — Aznora Studio IDE:** Dark-mode Qt 6 desktop suite + schema-gated AI Forge prompt bar.

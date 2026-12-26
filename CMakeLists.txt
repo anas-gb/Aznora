@@ -90,6 +90,13 @@ add_library(aznora_vehicles STATIC
 target_include_directories(aznora_vehicles PUBLIC engine/vehicles/include)
 target_link_libraries(aznora_vehicles PUBLIC aznora_core)
 
+# ---- engine/physics ----
+add_library(aznora_physics STATIC
+    engine/physics/src/physics_world.cpp
+)
+target_include_directories(aznora_physics PUBLIC engine/physics/include)
+target_link_libraries(aznora_physics PUBLIC aznora_core)
+
 # ---- Headless Runtime CLI ----
 add_executable(aznora_runtime
     engine/runtime/main.cpp
@@ -103,6 +110,7 @@ target_link_libraries(aznora_runtime PRIVATE
     aznora_sandbox
     aznora_combat
     aznora_vehicles
+    aznora_physics
 )
 
 # Install rules for building standalone distributables on user PCs
@@ -132,6 +140,7 @@ if(AZNORA_BUILD_TESTS)
         aznora_sandbox
         aznora_combat
         aznora_vehicles
+        aznora_physics
     )
     target_compile_definitions(aznora_cpp_tests PRIVATE
         AZNORA_SOURCE_DIR="${CMAKE_SOURCE_DIR}"

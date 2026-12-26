@@ -10,6 +10,8 @@
 #include "aznora/ecs/ecs.hpp"
 #include "aznora/gacha/banner_engine.hpp"
 #include "aznora/quest/quest_runtime.hpp"
+#include "aznora/physics/physics_world.hpp"
+#include "aznora/render/render_contract.hpp"
 #include "aznora/sandbox/event_bus.hpp"
 #include "aznora/sandbox/faction_law.hpp"
 #include "aznora/vehicles/vehicle_sim.hpp"
@@ -66,6 +68,58 @@ void test_lwc_floating_origin_and_fixed_point() {
     const auto back = aznora::core::from_fixed_0_1mm(fixed);
     CHECK(std::abs(back.x - obj.x) < 1e-4);
     CHECK(std::abs(back.z - obj.z) < 1e-4);
+}
+
+void test_physics_world_double_precision_and_contacts() {
+    aznora::physics::PhysicsWorld world;
+    const auto floor = world.create_body({{}, {}, 1.0, 0.0, 0.0});
+    const auto falling = world.create_body({{0.0, 1.5, 0.0}, {0.0, -1.0, 0.0}, 1.0, 1.0, 0.0});
+    CHECK(world.body_count() == 2);
+    CHECK(world.body({}) == nullptr);
+    CHECK(world.body(floor) != nullptr);
+
+    world.step(1.0 / 60.0);
+    const auto* body = world.body(falling);
+    CHECK(body != nullptr);
+    CHECK(body->position.y >= 1.0);
+    CHECK(body->velocity.y >= 0.0);
+
+    aznora::physics::PhysicsWorld first({0.0, 0.0, 0.0});
+    aznora::physics::PhysicsWorld second({0.0, 0.0, 0.0});
+    const aznora::physics::BodyState moving{{}, {12000.25, 0.0, -8500.0}, {3.0, 0.0, -2.0}, 0.5, 2.0, 0.25};
+    const auto first_id = first.create_body(moving);
+    const auto second_id = second.create_body(moving);
+    first.step(1.0 / 60.0);
+    second.step(1.0 / 60.0);
+    CHECK(first.body(first_id)->position.x == second.body(second_id)->position.x);
+    CHECK(first.body(first_id)->position.z == second.body(second_id)->position.z);
+
+    bool rejected_invalid_step = false;
+    try {
+        world.step(0.0);
+    } catch (const std::invalid_argument&) {
+        rejected_invalid_step = true;
+    }
+    CHECK(rejected_invalid_step);
+}
+
+void test_dual_aesthetic_render_contract() {
+    const aznora::core::LwcTransform transform{
+        {50001.125, 14.5, -48199.5},
+        {10.0, 90.0, 0.0},
+        {1.0, 2.0, 1.0}
+    };
+    const aznora::render::MaterialStyleOverrides material{0.25, 0.6, 2.0};
+    const auto instance = aznora::render::make_render_instance(
+        transform, {50000.125, 12.5, -48200.5}, aznora::render::StyleMode::Hybrid, material);
+    CHECK(instance.position.x == 1.0f);
+    CHECK(instance.position.y == 2.0f);
+    CHECK(instance.position.z == 1.0f);
+    CHECK(instance.rotation_degrees.y == 90.0f);
+    CHECK(instance.scale.y == 2.0f);
+    CHECK(instance.style == aznora::render::StyleMode::Hybrid);
+    CHECK(instance.material.is_valid());
+    CHECK(!aznora::render::MaterialStyleOverrides{1.1, 0.5, 1.0}.is_valid());
 }
 
 void test_deterministic_rng_reproducible() {
@@ -312,6 +366,8 @@ void test_vehicle_kinematics_emp_and_destruction() {
 
 int main() {
     run_test("lwc_floating_origin_and_fixed_point", test_lwc_floating_origin_and_fixed_point);
+    run_test("physics_world_double_precision_and_contacts", test_physics_world_double_precision_and_contacts);
+    run_test("dual_aesthetic_render_contract", test_dual_aesthetic_render_contract);
     run_test("deterministic_rng_reproducible", test_deterministic_rng_reproducible);
     run_test("frame_arena_and_fixed_clock", test_frame_arena_and_fixed_clock);
     run_test("job_system_parallel_for", test_job_system_parallel_for);
