@@ -13,6 +13,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 option(AZNORA_BUILD_TESTS "Build C++ unit and integration tests" ON)
 option(AZNORA_ENABLE_SANITIZERS "Enable ASan/UBSan on GCC/Clang" OFF)
 option(AZNORA_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
+option(AZNORA_BUILD_STUDIO "Build the Qt 6 Studio desktop app when Qt is available" ON)
 
 find_package(Threads REQUIRED)
 
@@ -130,6 +131,27 @@ target_link_libraries(aznora_runtime PRIVATE
     aznora_render
     aznora_net
 )
+
+# ---- Optional Qt 6 Studio desktop app ----
+if(AZNORA_BUILD_STUDIO)
+    find_package(Qt6 QUIET COMPONENTS Widgets)
+    if(Qt6Widgets_FOUND)
+        find_package(Python3 QUIET COMPONENTS Interpreter)
+        add_executable(aznora_studio
+            tools/studio/qt/main.cpp
+        )
+        target_link_libraries(aznora_studio PRIVATE aznora_compile_options Qt6::Widgets)
+        if(Python3_Interpreter_FOUND)
+            target_compile_definitions(aznora_studio PRIVATE
+                AZNORA_PYTHON_EXECUTABLE="${Python3_EXECUTABLE}"
+            )
+        else()
+            target_compile_definitions(aznora_studio PRIVATE AZNORA_PYTHON_EXECUTABLE="python3")
+        endif()
+    else()
+        message(STATUS "Qt 6 Widgets not found; skipping optional aznora_studio target")
+    endif()
+endif()
 
 # ---- Phase 6 QA Bots ----
 add_executable(aznora_qa

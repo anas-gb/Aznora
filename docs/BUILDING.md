@@ -2,6 +2,8 @@
 
 The headless Aznora engine and offline tooling have **zero external C++ dependencies** — only **CMake 3.22+** and a **C++20 compiler** (Visual Studio 2022 MSVC on Windows, GCC 13+ / Clang 16+ on Linux, or AppleClang on macOS). The Python validator, cooker, save migrator, project authoring tools, and export drafter use the dependencies in `requirements-dev.txt`.
 
+The optional `aznora_studio` desktop target is built when Qt 6 Widgets is available at configure time. Its Forge panel prepares prompts for an external AI provider; applying a suggested JSON document always goes through the schema-gated authoring CLI.
+
 ## 1. Windows (Visual Studio 2022+ — Build Distributable ZIP for Others)
 
 Open **Developer PowerShell for VS 2022** inside the `Aznora` repo:

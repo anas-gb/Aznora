@@ -138,7 +138,7 @@ Measured on Linux Release (`g++ 13.3`, single-process headless runtime, [`sample
 - [ ] **Phase 4 — Physics & Dual-Aesthetic Renderer:** Double-precision sphere physics, shared PBR / Anime Cel / Hybrid camera-relative render contracts, and budgeted asynchronous HLOD asset loading are implemented. Remaining: Jolt 3D integration, Vulkan/DX12/WebGPU backends, and production render pipelines.
 - [ ] **Phase 5 — Living Cities at Scale:** Deterministic lane-graph agents, seeded district road/block generation, elevation-aware biome assignment, manual override protection, configurable sim-LOD promotion budgets, and versioned save migrations are implemented. Remaining: production-scale streaming, zoning/interior generation, and traffic integration.
 - [x] **Phase 6 — Cooker & Automated QA Bots:** Deterministic checksummed `.aznpak` cooker/verifier, 100-run quest soak bot, traffic stress bot, and configurable economy projection are implemented.
-- [ ] **Phase 7 — Aznora Studio IDE:** Offline schema-gated project listing/editing and validation CLI are implemented. Remaining: Qt 6 desktop UI and AI Forge integration.
+- [ ] **Phase 7 — Aznora Studio IDE:** Offline schema-gated project listing/editing and validation CLI plus an optional Qt 6 dark-mode desktop frontend are implemented. The Forge panel composes prompts for an external AI provider and only applies returned JSON through schema-gated authoring and project validation. Remaining: built-in AI provider integration.
 - [ ] **Phase 8 — Multiplayer, Hub & Steam Export:** Deterministic spatial-interest authority and offline SteamPipe/disclosure draft generation are implemented. Remaining: network transport/Hub service and Steamworks SDK integration.
 
 ### Offline authoring, cooking, and QA
@@ -147,6 +147,9 @@ Measured on Linux Release (`g++ 13.3`, single-process headless runtime, [`sample
 # Schema-gated project workbench
 python -m tools.studio samples/horizon_slice list
 python -m tools.studio samples/horizon_slice validate
+
+# Optional Qt 6 desktop frontend (built when Qt 6 Widgets is installed)
+./build/release/aznora_studio samples/horizon_slice
 
 # Declarative player-save migration
 python -m tools.saves migrate old-save.json samples/horizon_slice/config/expansion_pack.json migrated-save.json
