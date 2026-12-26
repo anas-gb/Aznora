@@ -118,7 +118,7 @@ private:
         QStringList command{QStringLiteral("-m"), QStringLiteral("tools.studio"),
                             project_directory_};
         command.append(arguments);
-        process.start(QStringLiteral(AZNORA_PYTHON_EXECUTABLE), command);
+        process.start(QString::fromLocal8Bit(AZNORA_PYTHON_EXECUTABLE), command);
         if (!process.waitForStarted(5000) || !process.waitForFinished(30000)) {
             process.kill();
             process.waitForFinished();
