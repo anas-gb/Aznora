@@ -25,6 +25,7 @@
 #include <fstream>
 #include <iostream>
 #include <numeric>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <vector>
@@ -86,7 +87,7 @@ void test_physics_world_double_precision_and_contacts() {
 
     aznora::physics::PhysicsWorld first({0.0, 0.0, 0.0});
     aznora::physics::PhysicsWorld second({0.0, 0.0, 0.0});
-    const aznora::physics::BodyState moving{{}, {12000.25, 0.0, -8500.0}, {3.0, 0.0, -2.0}, 0.5, 2.0, 0.25};
+    const aznora::physics::BodyDescription moving{{12000.25, 0.0, -8500.0}, {3.0, 0.0, -2.0}, 0.5, 2.0, 0.25};
     const auto first_id = first.create_body(moving);
     const auto second_id = second.create_body(moving);
     first.step(1.0 / 60.0);
@@ -119,7 +120,7 @@ void test_dual_aesthetic_render_contract() {
     CHECK(instance.scale.y == 2.0f);
     CHECK(instance.style == aznora::render::StyleMode::Hybrid);
     CHECK(instance.material.is_valid());
-    CHECK(!aznora::render::MaterialStyleOverrides{1.1, 0.5, 1.0}.is_valid());
+    CHECK((!aznora::render::MaterialStyleOverrides{1.1, 0.5, 1.0}.is_valid()));
 }
 
 void test_deterministic_rng_reproducible() {

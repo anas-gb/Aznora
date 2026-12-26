@@ -24,7 +24,7 @@ PhysicsWorld::PhysicsWorld(core::Vec3d gravity) : gravity_(gravity) {
     }
 }
 
-BodyId PhysicsWorld::create_body(const BodyState& description) {
+BodyId PhysicsWorld::create_body(const BodyDescription& description) {
     if (!finite(description.position) || !finite(description.velocity) ||
         !std::isfinite(description.radius) || description.radius <= 0.0 ||
         !std::isfinite(description.mass) || description.mass < 0.0 ||
@@ -36,8 +36,13 @@ BodyId PhysicsWorld::create_body(const BodyState& description) {
         throw std::overflow_error("physics body identifier space exhausted");
     }
 
-    BodyState state = description;
+    BodyState state;
     state.id.value = static_cast<std::uint32_t>(bodies_.size() + 1);
+    state.position = description.position;
+    state.velocity = description.velocity;
+    state.radius = description.radius;
+    state.mass = description.mass;
+    state.restitution = description.restitution;
     if (state.mass == 0.0) {
         state.velocity = {};
     }
