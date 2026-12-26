@@ -1,4 +1,4 @@
-name: Aznora Phase 1 Validation
+name: Aznora CI
 
 on:
   push:
@@ -29,3 +29,39 @@ jobs:
 
       - name: Run conformance test suite
         run: pytest -v
+
+  build-cpp-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure (ASan/UBSan + -Werror)
+        run: cmake --preset sanitizers
+
+      - name: Build
+        run: cmake --build --preset sanitizers
+
+      - name: Run CTest
+        run: ctest --preset sanitizers
+
+      - name: Smoke test runtime CLI
+        run: ./build/sanitizers/aznora_runtime samples/horizon_slice
+
+  build-cpp-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure Windows Release
+        run: cmake --preset windows-release
+
+      - name: Build
+        run: cmake --build --preset windows-release
+
+      - name: Run CTest
+        run: ctest --preset windows-release
+
+      - name: Package distributable ZIP
+        run: cpack --config build/windows-release/CPackConfig.cmake

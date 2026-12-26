@@ -1,0 +1,113 @@
+cmake_minimum_required(VERSION 3.22)
+
+project(AznoraEngine
+    VERSION 0.2.0
+    DESCRIPTION "Aznora Engine - Deterministic C++20 Core Runtime (Phase 2)"
+    LANGUAGES CXX
+)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+option(AZNORA_BUILD_TESTS "Build C++ unit and integration tests" ON)
+option(AZNORA_ENABLE_SANITIZERS "Enable ASan/UBSan on GCC/Clang" OFF)
+option(AZNORA_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
+
+find_package(Threads REQUIRED)
+
+add_library(aznora_compile_options INTERFACE)
+if(MSVC)
+    target_compile_options(aznora_compile_options INTERFACE
+        /W4 /permissive- /utf-8 /EHsc
+        $<$<BOOL:${AZNORA_WARNINGS_AS_ERRORS}>:/WX>
+    )
+    target_compile_definitions(aznora_compile_options INTERFACE NOMINMAX WIN32_LEAN_AND_MEAN)
+else()
+    target_compile_options(aznora_compile_options INTERFACE
+        -Wall -Wextra -Wpedantic -Wconversion -Wshadow
+        $<$<BOOL:${AZNORA_WARNINGS_AS_ERRORS}>:-Werror>
+    )
+    if(AZNORA_ENABLE_SANITIZERS)
+        target_compile_options(aznora_compile_options INTERFACE -fsanitize=address,undefined -fno-omit-frame-pointer)
+        target_link_options(aznora_compile_options INTERFACE -fsanitize=address,undefined)
+    endif()
+endif()
+
+# ---- engine/core ----
+add_library(aznora_core STATIC
+    engine/core/src/json.cpp
+    engine/core/src/hot_reloader.cpp
+    engine/core/src/job_system.cpp
+)
+target_include_directories(aznora_core PUBLIC engine/core/include)
+target_link_libraries(aznora_core PUBLIC aznora_compile_options Threads::Threads)
+
+# ---- engine/ecs ----
+add_library(aznora_ecs INTERFACE)
+target_include_directories(aznora_ecs INTERFACE engine/ecs/include)
+target_link_libraries(aznora_ecs INTERFACE aznora_core)
+
+# ---- engine/world ----
+add_library(aznora_world STATIC
+    engine/world/src/world_partition.cpp
+)
+target_include_directories(aznora_world PUBLIC engine/world/include)
+target_link_libraries(aznora_world PUBLIC aznora_core aznora_ecs)
+
+# ---- engine/gacha ----
+add_library(aznora_gacha STATIC
+    engine/gacha/src/banner_engine.cpp
+)
+target_include_directories(aznora_gacha PUBLIC engine/gacha/include)
+target_link_libraries(aznora_gacha PUBLIC aznora_core)
+
+# ---- engine/quest ----
+add_library(aznora_quest STATIC
+    engine/quest/src/quest_runtime.cpp
+)
+target_include_directories(aznora_quest PUBLIC engine/quest/include)
+target_link_libraries(aznora_quest PUBLIC aznora_core)
+
+# ---- Headless Runtime CLI ----
+add_executable(aznora_runtime
+    engine/runtime/main.cpp
+)
+target_link_libraries(aznora_runtime PRIVATE
+    aznora_core
+    aznora_ecs
+    aznora_world
+    aznora_gacha
+    aznora_quest
+)
+
+# Install rules for building standalone distributables on user PCs
+include(GNUInstallDirs)
+install(TARGETS aznora_runtime RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(DIRECTORY samples/horizon_slice DESTINATION ${CMAKE_INSTALL_DATADIR}/aznora/samples)
+install(DIRECTORY schemas DESTINATION ${CMAKE_INSTALL_DATADIR}/aznora)
+
+set(CPACK_PACKAGE_NAME "AznoraEngine")
+set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
+set(CPACK_PACKAGE_VENDOR "Aznora Project")
+set(CPACK_GENERATOR "ZIP")
+include(CPack)
+
+# ---- Tests ----
+if(AZNORA_BUILD_TESTS)
+    enable_testing()
+    add_executable(aznora_cpp_tests
+        tests/cpp/test_main.cpp
+    )
+    target_link_libraries(aznora_cpp_tests PRIVATE
+        aznora_core
+        aznora_ecs
+        aznora_world
+        aznora_gacha
+        aznora_quest
+    )
+    target_compile_definitions(aznora_cpp_tests PRIVATE
+        AZNORA_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
+    )
+    add_test(NAME aznora_cpp_tests COMMAND aznora_cpp_tests)
+endif()
