@@ -6,6 +6,7 @@ import json
 import math
 from dataclasses import dataclass, field
 from pathlib import Path
+from pathlib import PurePosixPath
 from typing import Any
 
 from jsonschema import Draft202012Validator
@@ -66,6 +67,43 @@ def _load_json(path: Path, report: ValidationReport) -> dict[str, Any] | None:
         )
         return None
     return data
+
+
+def _safe_project_path(project_dir: Path, relative_path: str, report: ValidationReport) -> Path | None:
+    parts = relative_path.split("/")
+    if (
+        not relative_path
+        or "\\" in relative_path
+        or ":" in relative_path
+        or any(part in ("", ".", "..") for part in parts)
+        or PurePosixPath(relative_path).is_absolute()
+    ):
+        report.diagnostics.append(
+            Diagnostic(
+                "error",
+                "PATH_INVALID",
+                relative_path,
+                "",
+                "Configured project paths must be normalized relative paths.",
+            )
+        )
+        return None
+
+    candidate = project_dir.joinpath(*PurePosixPath(relative_path).parts)
+    try:
+        candidate.resolve(strict=False).relative_to(project_dir)
+    except (OSError, ValueError):
+        report.diagnostics.append(
+            Diagnostic(
+                "error",
+                "PATH_INVALID",
+                relative_path,
+                "",
+                "Configured project path resolves outside the project root.",
+            )
+        )
+        return None
+    return candidate
 
 
 def _validate_schema(
@@ -139,7 +177,9 @@ def validate_project(project_dir: Path, schemas_dir: Path = DEFAULT_SCHEMAS_DIR)
     }
 
     # 1. Load & validate project.json
-    project_path = project_dir / "project.json"
+    project_path = _safe_project_path(project_dir, "project.json", report)
+    if project_path is None:
+        return report
     project = _load_json(project_path, report)
     if project is None:
         return report
@@ -173,7 +213,10 @@ def validate_project(project_dir: Path, schemas_dir: Path = DEFAULT_SCHEMAS_DIR)
         rel = entry_paths.get(key)
         if not rel:
             continue
-        doc = _load_json(project_dir / rel, report)
+        doc_path = _safe_project_path(project_dir, rel, report)
+        if doc_path is None:
+            continue
+        doc = _load_json(doc_path, report)
         if doc is None:
             continue
         if _validate_schema(make_val(schema_file), doc, rel, report):
@@ -194,7 +237,9 @@ def validate_project(project_dir: Path, schemas_dir: Path = DEFAULT_SCHEMAS_DIR)
         rel_dir = entry_paths.get(entry_key)
         if not rel_dir:
             continue
-        target_dir = project_dir / rel_dir
+        target_dir = _safe_project_path(project_dir, rel_dir, report)
+        if target_dir is None:
+            continue
         if not target_dir.is_dir():
             report.diagnostics.append(
                 Diagnostic("error", "DIR_MISSING", rel_dir, "", f"Configured directory missing: {rel_dir}")
@@ -207,6 +252,19 @@ def validate_project(project_dir: Path, schemas_dir: Path = DEFAULT_SCHEMAS_DIR)
                 Diagnostic("warning", "DIR_EMPTY", rel_dir, "", f"No JSON definitions found in {rel_dir}")
             )
         for path in files:
+            try:
+                path.resolve(strict=False).relative_to(project_dir)
+            except (OSError, ValueError):
+                report.diagnostics.append(
+                    Diagnostic(
+                        "error",
+                        "PATH_INVALID",
+                        str(path),
+                        "",
+                        "Configured project file resolves outside the project root.",
+                    )
+                )
+                continue
             rel_file = str(path.relative_to(project_dir))
             doc = _load_json(path, report)
             if doc is None:

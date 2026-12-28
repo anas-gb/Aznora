@@ -13,6 +13,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 option(AZNORA_BUILD_TESTS "Build C++ unit and integration tests" ON)
 option(AZNORA_ENABLE_SANITIZERS "Enable ASan/UBSan on GCC/Clang" OFF)
 option(AZNORA_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
+option(AZNORA_BUILD_STUDIO "Build the Qt 6 Studio desktop app when Qt is available" ON)
 
 find_package(Threads REQUIRED)
 
@@ -51,6 +52,7 @@ target_link_libraries(aznora_ecs INTERFACE aznora_core)
 # ---- engine/world ----
 add_library(aznora_world STATIC
     engine/world/src/world_partition.cpp
+    engine/world/src/city_runtime.cpp
 )
 target_include_directories(aznora_world PUBLIC engine/world/include)
 target_link_libraries(aznora_world PUBLIC aznora_core aznora_ecs)
@@ -90,6 +92,28 @@ add_library(aznora_vehicles STATIC
 target_include_directories(aznora_vehicles PUBLIC engine/vehicles/include)
 target_link_libraries(aznora_vehicles PUBLIC aznora_core)
 
+# ---- engine/physics ----
+add_library(aznora_physics STATIC
+    engine/physics/src/physics_world.cpp
+)
+target_include_directories(aznora_physics PUBLIC engine/physics/include)
+target_link_libraries(aznora_physics PUBLIC aznora_core)
+
+# ---- engine/render ----
+add_library(aznora_render STATIC
+    engine/render/src/async_hlod_streamer.cpp
+    engine/render/src/world_hlod_streamer.cpp
+)
+target_include_directories(aznora_render PUBLIC engine/render/include)
+target_link_libraries(aznora_render PUBLIC aznora_core aznora_world)
+
+# ---- engine/net ----
+add_library(aznora_net STATIC
+    engine/net/src/interest_manager.cpp
+)
+target_include_directories(aznora_net PUBLIC engine/net/include)
+target_link_libraries(aznora_net PUBLIC aznora_core)
+
 # ---- Headless Runtime CLI ----
 add_executable(aznora_runtime
     engine/runtime/main.cpp
@@ -103,6 +127,40 @@ target_link_libraries(aznora_runtime PRIVATE
     aznora_sandbox
     aznora_combat
     aznora_vehicles
+    aznora_physics
+    aznora_render
+    aznora_net
+)
+
+# ---- Optional Qt 6 Studio desktop app ----
+if(AZNORA_BUILD_STUDIO)
+    find_package(Qt6 QUIET COMPONENTS Widgets)
+    if(Qt6Widgets_FOUND)
+        find_package(Python3 QUIET COMPONENTS Interpreter)
+        add_executable(aznora_studio
+            tools/studio/qt/main.cpp
+        )
+        target_link_libraries(aznora_studio PRIVATE aznora_compile_options Qt6::Widgets)
+        if(Python3_Interpreter_FOUND)
+            target_compile_definitions(aznora_studio PRIVATE
+                AZNORA_PYTHON_EXECUTABLE="${Python3_EXECUTABLE}"
+            )
+        else()
+            target_compile_definitions(aznora_studio PRIVATE AZNORA_PYTHON_EXECUTABLE="python3")
+        endif()
+    else()
+        message(STATUS "Qt 6 Widgets not found; skipping optional aznora_studio target")
+    endif()
+endif()
+
+# ---- Phase 6 QA Bots ----
+add_executable(aznora_qa
+    engine/qa/src/qa_main.cpp
+)
+target_link_libraries(aznora_qa PRIVATE
+    aznora_core
+    aznora_world
+    aznora_quest
 )
 
 # Install rules for building standalone distributables on user PCs
@@ -132,9 +190,18 @@ if(AZNORA_BUILD_TESTS)
         aznora_sandbox
         aznora_combat
         aznora_vehicles
+        aznora_physics
+        aznora_render
+        aznora_net
     )
     target_compile_definitions(aznora_cpp_tests PRIVATE
         AZNORA_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
     )
     add_test(NAME aznora_cpp_tests COMMAND aznora_cpp_tests)
+    add_test(NAME aznora_qa_quest_soak
+        COMMAND aznora_qa quest-soak "${CMAKE_SOURCE_DIR}/samples/horizon_slice" 100)
+    add_test(NAME aznora_qa_traffic_stress
+        COMMAND aznora_qa traffic-stress "${CMAKE_SOURCE_DIR}/samples/horizon_slice" 10000 60)
+    add_test(NAME aznora_qa_economy_sim
+        COMMAND aznora_qa economy-sim "${CMAKE_SOURCE_DIR}/samples/horizon_slice" 30 25000)
 endif()

@@ -135,11 +135,37 @@ Measured on Linux Release (`g++ 13.3`, single-process headless runtime, [`sample
 - [x] **Phase 1 — Foundation & Schemas:** 19 Draft 2020-12 JSON Schemas, semantic/canon/budget validator CLI, `horizon_slice`, ADRs, CI.
 - [x] **Phase 2 — Deterministic Core Runtime:** C++20/CMake, 64-bit LWC math, Xoshiro256\*\* RNG, `FrameArena`, `JobSystem`, SoA ECS, JSON parser, `HotReloader`, `WorldPartition`, `BannerEngine`, `QuestRuntime`.
 - [x] **Phase 3 — Sandbox, Combat & Vehicles:** Deferred spatial `EventBus`, `FactionLawEngine` (Wanted/Heat), 60 Hz `CombatEngine` (parry/poise/EMP/squad swap), `VehicleSim` (kinematics/drift/damage zones), golden tests.
-- [ ] **Phase 4 — Physics & Dual-Aesthetic Renderer:** Jolt Physics 3D (`DOUBLE_PRECISION`), Vulkan/DX12/WebGPU RHI, Realistic PBR / Anime Cel / Hybrid pipelines, HLOD async streaming.
-- [ ] **Phase 5 — Living Cities at Scale:** 10k+ pedestrian & traffic lane-graph sim, procedural city/road/biome generator with manual override locks, versioned save migration engine.
-- [ ] **Phase 6 — Cooker & Automated QA Bots:** Binary `.aznpak` compiler, Quest Soak Bot (100×), Traffic Stress Bot, Economy Simulator.
-- [ ] **Phase 7 — Aznora Studio IDE:** Dark-mode Qt 6 desktop suite + schema-gated AI Forge prompt bar.
-- [ ] **Phase 8 — Multiplayer, Hub & Steam Export:** Spatial-interest authority, Aznora Hub streaming client, Steamworks SDK exporter + Valve AI disclosure auto-drafter.
+- [ ] **Phase 4 — Physics & Dual-Aesthetic Renderer:** Double-precision sphere physics, shared PBR / Anime Cel / Hybrid camera-relative render contracts, and budgeted asynchronous HLOD asset loading are implemented. Remaining: Jolt 3D integration, Vulkan/DX12/WebGPU backends, and production render pipelines.
+- [ ] **Phase 5 — Living Cities at Scale:** Deterministic lane-graph agents, seeded district road/block generation, elevation-aware biome assignment, manual override protection, configurable sim-LOD promotion budgets, and versioned save migrations are implemented. Remaining: production-scale streaming, zoning/interior generation, and traffic integration.
+- [x] **Phase 6 — Cooker & Automated QA Bots:** Deterministic checksummed `.aznpak` cooker/verifier, 100-run quest soak bot, traffic stress bot, and configurable economy projection are implemented.
+- [ ] **Phase 7 — Aznora Studio IDE:** Offline schema-gated project listing/editing and validation CLI plus an optional Qt 6 dark-mode desktop frontend are implemented. The Forge panel composes prompts for an external AI provider and only applies returned JSON through schema-gated authoring and project validation. Remaining: built-in AI provider integration.
+- [ ] **Phase 8 — Multiplayer, Hub & Steam Export:** Deterministic spatial-interest authority and offline SteamPipe/disclosure draft generation are implemented. Remaining: network transport/Hub service and Steamworks SDK integration.
+
+### Offline authoring, cooking, and QA
+
+```bash
+# Schema-gated project workbench
+python -m tools.studio samples/horizon_slice list
+python -m tools.studio samples/horizon_slice validate
+
+# Optional Qt 6 desktop frontend (built when Qt 6 Widgets is installed)
+./build/release/aznora_studio samples/horizon_slice
+
+# Declarative player-save migration
+python -m tools.saves migrate old-save.json samples/horizon_slice/config/expansion_pack.json migrated-save.json
+
+# Deterministic binary project package
+python -m tools.cooker cook samples/horizon_slice /tmp/horizon.aznpak
+python -m tools.cooker verify /tmp/horizon.aznpak
+
+# Phase 6 runtime QA bots (after building)
+./build/release/aznora_qa quest-soak samples/horizon_slice 100
+./build/release/aznora_qa traffic-stress samples/horizon_slice 10000 600
+./build/release/aznora_qa economy-sim samples/horizon_slice 30 25000
+
+# Offline SteamPipe and AI disclosure draft; does not upload or contact Steam
+python -m tools.exporter samples/horizon_slice /tmp/horizon.aznpak /tmp/horizon-steam-draft
+```
 
 ---
 

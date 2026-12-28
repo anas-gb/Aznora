@@ -55,6 +55,38 @@ def test_rejects_hallucinated_unknown_field(tmp_path: Path) -> None:
     assert "SCHEMA_INVALID" in _error_codes(p)
 
 
+@pytest.mark.parametrize(
+    ("entry_key", "entry_path"),
+    [
+        ("world_partition", "world/../../outside.json"),
+        ("characters_dir", "../../outside"),
+    ],
+)
+def test_rejects_project_entry_paths_escaping_project_root(
+    tmp_path: Path, entry_key: str, entry_path: str
+) -> None:
+    p = _clone_sample(tmp_path)
+    outside = tmp_path / "outside.json"
+    outside.write_text('{"outside": true}', encoding="utf-8")
+    if entry_key == "characters_dir":
+        outside_directory = tmp_path / "outside"
+        outside_directory.mkdir()
+        try:
+            (p / "linked_characters").symlink_to(outside_directory, target_is_directory=True)
+        except OSError:
+            pytest.skip("symbolic links are unavailable")
+        entry_path = "linked_characters"
+    _mutate_json(
+        p / "project.json",
+        lambda d: d["entry_paths"].__setitem__(entry_key, entry_path),
+    )
+
+    report = validate_project(p)
+
+    assert "PATH_INVALID" in {diagnostic.code for diagnostic in report.errors}
+    assert str(outside) not in "\n".join(diagnostic.message for diagnostic in report.diagnostics)
+
+
 def test_rejects_bad_world_partition_grid_and_hysteresis(tmp_path: Path) -> None:
     p = _clone_sample(tmp_path)
 

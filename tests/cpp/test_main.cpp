@@ -9,10 +9,16 @@
 #include "aznora/core/rng.hpp"
 #include "aznora/ecs/ecs.hpp"
 #include "aznora/gacha/banner_engine.hpp"
+#include "aznora/net/interest_manager.hpp"
 #include "aznora/quest/quest_runtime.hpp"
+#include "aznora/render/async_hlod_streamer.hpp"
+#include "aznora/physics/physics_world.hpp"
+#include "aznora/render/world_hlod_streamer.hpp"
+#include "aznora/render/render_contract.hpp"
 #include "aznora/sandbox/event_bus.hpp"
 #include "aznora/sandbox/faction_law.hpp"
 #include "aznora/vehicles/vehicle_sim.hpp"
+#include "aznora/world/city_runtime.hpp"
 #include "aznora/world/world_partition.hpp"
 
 #include <atomic>
@@ -22,7 +28,9 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <numeric>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <vector>
@@ -66,6 +74,194 @@ void test_lwc_floating_origin_and_fixed_point() {
     const auto back = aznora::core::from_fixed_0_1mm(fixed);
     CHECK(std::abs(back.x - obj.x) < 1e-4);
     CHECK(std::abs(back.z - obj.z) < 1e-4);
+}
+
+void test_physics_world_double_precision_and_contacts() {
+    aznora::physics::PhysicsWorld world;
+    const auto floor = world.create_body({{}, {}, 1.0, 0.0, 0.0});
+    const auto falling = world.create_body({{0.0, 1.5, 0.0}, {0.0, -1.0, 0.0}, 1.0, 1.0, 0.0});
+    CHECK(world.body_count() == 2);
+    CHECK(world.body({}) == nullptr);
+    CHECK(world.body(floor) != nullptr);
+
+    world.step(1.0 / 60.0);
+    const auto* body = world.body(falling);
+    CHECK(body != nullptr);
+    CHECK(body->position.y >= 1.89);
+    CHECK(body->velocity.y >= 0.0);
+
+    aznora::physics::PhysicsWorld first({0.0, 0.0, 0.0});
+    aznora::physics::PhysicsWorld second({0.0, 0.0, 0.0});
+    const aznora::physics::BodyDescription moving{{12000.25, 0.0, -8500.0}, {3.0, 0.0, -2.0}, 0.5, 2.0, 0.25};
+    const auto first_id = first.create_body(moving);
+    const auto second_id = second.create_body(moving);
+    first.step(1.0 / 60.0);
+    second.step(1.0 / 60.0);
+    CHECK(first.body(first_id)->position.x == second.body(second_id)->position.x);
+    CHECK(first.body(first_id)->position.z == second.body(second_id)->position.z);
+
+    bool rejected_invalid_step = false;
+    try {
+        world.step(0.0);
+    } catch (const std::invalid_argument&) {
+        rejected_invalid_step = true;
+    }
+    CHECK(rejected_invalid_step);
+
+    bool rejected_invalid_body = false;
+    try {
+        (void)world.create_body({{}, {}, -1.0, 1.0, 0.0});
+    } catch (const std::invalid_argument&) {
+        rejected_invalid_body = true;
+    }
+    CHECK(rejected_invalid_body);
+}
+
+void test_dual_aesthetic_render_contract() {
+    const aznora::core::LwcTransform transform{
+        {50001.125, 14.5, -48199.5},
+        {10.0, 90.0, 0.0},
+        {1.0, 2.0, 1.0}
+    };
+    const aznora::render::MaterialStyleOverrides material{0.25, 0.6, 2.0};
+    const auto instance = aznora::render::make_render_instance(
+        transform, {50000.125, 12.5, -48200.5}, aznora::render::StyleMode::Hybrid, material);
+    CHECK(instance.position.x == 1.0f);
+    CHECK(instance.position.y == 2.0f);
+    CHECK(instance.position.z == 1.0f);
+    CHECK(instance.rotation_degrees.y == 90.0f);
+    CHECK(instance.scale.y == 2.0f);
+    CHECK(instance.style == aznora::render::StyleMode::Hybrid);
+    CHECK(instance.material.is_valid());
+    CHECK((!aznora::render::MaterialStyleOverrides{1.1, 0.5, 1.0}.is_valid()));
+    const auto hybrid = aznora::render::select_pipeline(instance.style, instance.material);
+    CHECK(hybrid.pbr_pass && hybrid.anime_cel_pass);
+    CHECK(hybrid.pbr_weight == 0.5f && hybrid.anime_cel_weight == 0.5f);
+    CHECK(hybrid.outline_width_pixels == 2.0f);
+    const auto realistic = aznora::render::select_pipeline(
+        aznora::render::StyleMode::RealisticPbr, instance.material);
+    CHECK(realistic.pbr_pass && !realistic.anime_cel_pass);
+    CHECK(realistic.outline_width_pixels == 0.0f);
+}
+
+void test_spatial_interest_membership_and_limits() {
+    aznora::net::InterestManager manager({5.0, 10.0, 2});
+    manager.upsert_entity(7, {-1.0, 0.0, 0.0});
+    manager.upsert_entity(2, {1.0, 0.0, 0.0});
+    manager.upsert_entity(3, {4.0, 0.0, 0.0});
+    manager.upsert_entity(4, {10.1, 0.0, 0.0});
+
+    const auto entered = manager.update_client(1, {0.0, 0.0, 0.0});
+    CHECK(entered.entered == (std::vector<std::uint64_t>{2, 7}));
+    CHECK(entered.exited.empty());
+    CHECK(manager.subscriptions(1).size() == 2);
+
+    const auto unchanged = manager.update_client(1, {0.0, 0.0, 0.0});
+    CHECK(unchanged.entered.empty() && unchanged.exited.empty());
+    manager.upsert_entity(2, {50.0, 0.0, 0.0});
+    manager.remove_entity(7);
+    const auto exited = manager.update_client(1, {0.0, 0.0, 0.0});
+    CHECK(exited.exited == (std::vector<std::uint64_t>{2, 7}));
+    CHECK(manager.remove_client(1));
+    CHECK(!manager.remove_client(1));
+
+    bool rejected_infinite_position = false;
+    try {
+        manager.upsert_entity(9, {std::numeric_limits<double>::infinity(), 0.0, 0.0});
+    } catch (const std::invalid_argument&) {
+        rejected_infinite_position = true;
+    }
+    CHECK(rejected_infinite_position);
+}
+
+void test_async_hlod_priority_budget_and_lifecycle() {
+    aznora::render::AsyncHlodStreamer streamer([](const std::string& cell_id) {
+        return cell_id != "failed";
+    });
+    CHECK(streamer.request({"low", 1.0, 5}));
+    CHECK(streamer.request({"middle", 5.0, 5}));
+    CHECK(streamer.request({"high", 9.0, 5}));
+    CHECK(streamer.dispatch(10, 2) == 2);
+    CHECK(streamer.state("high") == aznora::render::HlodState::Loading);
+    CHECK(streamer.state("middle") == aznora::render::HlodState::Loading);
+    CHECK(streamer.state("low") == aznora::render::HlodState::Queued);
+
+    for (int i = 0; i < 100 && streamer.loading_count() != 0; ++i) {
+        (void)streamer.poll();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    (void)streamer.poll();
+    CHECK(streamer.loading_count() == 0);
+    CHECK(streamer.state("high") == aznora::render::HlodState::Resident);
+    CHECK(streamer.state("middle") == aznora::render::HlodState::Resident);
+    CHECK(streamer.dispatch(5, 1) == 1);
+    for (int i = 0; i < 100 && streamer.loading_count() != 0; ++i) {
+        (void)streamer.poll();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    (void)streamer.poll();
+    CHECK(streamer.state("low") == aznora::render::HlodState::Resident);
+
+    CHECK(streamer.request({"failed", 2.0, 1}));
+    CHECK(streamer.dispatch(1, 1) == 1);
+    for (int i = 0; i < 100 && streamer.loading_count() != 0; ++i) {
+        (void)streamer.poll();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    (void)streamer.poll();
+    CHECK(streamer.state("failed") == aznora::render::HlodState::Failed);
+    CHECK(streamer.unload("failed"));
+    CHECK(streamer.pending_count() == 0);
+}
+
+void test_hlod_memory_budget_and_world_partition_integration() {
+    aznora::render::AsyncHlodStreamer budgeted([](const std::string&) { return true; }, 10);
+    CHECK(budgeted.request({"large", 2.0, 8}));
+    CHECK(budgeted.request({"small", 1.0, 5}));
+    CHECK(budgeted.dispatch(20, 2) == 1);
+    CHECK(budgeted.reserved_bytes() == 8);
+    for (int i = 0; i < 100 && budgeted.loading_count() != 0; ++i) {
+        (void)budgeted.poll();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    (void)budgeted.poll();
+    CHECK(budgeted.resident_bytes() == 8);
+    CHECK(budgeted.reserved_bytes() == 0);
+    CHECK(budgeted.dispatch(20, 1) == 0);
+    CHECK(budgeted.unload("large"));
+    CHECK(budgeted.resident_bytes() == 0);
+    CHECK(budgeted.dispatch(20, 1) == 1);
+    for (int i = 0; i < 100 && budgeted.loading_count() != 0; ++i) {
+        (void)budgeted.poll();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    (void)budgeted.poll();
+    CHECK(budgeted.resident_bytes() == 5);
+
+    const auto partition = aznora::world::WorldPartition::load_from_json(
+        kSliceDir / "world" / "world_partition.json",
+        kSliceDir / "world" / "traffic_crowd.json");
+    aznora::render::WorldHlodStreamer world_streamer(
+        partition, [](const std::string&) { return true; }, 1024);
+    const std::vector<aznora::render::HlodCellInput> cells{
+        {"near-cell", {100.0, 0.0, 0.0}, 512},
+        {"far-cell", {2000.0, 0.0, 0.0}, 512}
+    };
+    world_streamer.update({0.0, 0.0, 0.0}, cells);
+    CHECK(world_streamer.streaming_state("near-cell") == aznora::world::StreamingState::Active);
+    CHECK(world_streamer.streaming_state("far-cell") == aznora::world::StreamingState::Unloaded);
+    CHECK(world_streamer.dispatch(1024, 2) == 1);
+    for (int i = 0; i < 100 && world_streamer.resident_bytes() == 0; ++i) {
+        (void)world_streamer.poll();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    (void)world_streamer.poll();
+    CHECK(world_streamer.hlod_state("near-cell") == aznora::render::HlodState::Resident);
+    CHECK(world_streamer.resident_bytes() == 512);
+
+    world_streamer.update({2000.0, 0.0, 0.0}, cells);
+    CHECK(world_streamer.streaming_state("near-cell") == aznora::world::StreamingState::Unloaded);
+    CHECK(world_streamer.resident_bytes() == 0);
 }
 
 void test_deterministic_rng_reproducible() {
@@ -185,6 +381,70 @@ void test_world_partition_streaming_and_tiers() {
     CHECK(wp.classify_sim_tier({0, 0, 0}, {300, 0, 0}) == aznora::world::SimTier::Tier1Near);
     CHECK(wp.classify_sim_tier({0, 0, 0}, {800, 0, 0}) == aznora::world::SimTier::Tier2Mid);
     CHECK(wp.classify_sim_tier({0, 0, 0}, {3000, 0, 0}) == aznora::world::SimTier::Tier3Statistical);
+}
+
+void test_city_lane_simulation_and_override_aware_generation() {
+    const auto biome = kSliceDir / "world" / "city_biome.json";
+    auto first = aznora::world::CityRuntime::load_from_json(biome);
+    auto second = aznora::world::CityRuntime::load_from_json(biome);
+    CHECK(first.lanes().size() == 6);
+    CHECK(first.manual_override_count() == 1);
+
+    const auto blocks_a = first.generate_blocks(20261225ULL, 64.0);
+    const auto blocks_b = first.generate_blocks(20261225ULL, 64.0);
+    CHECK(!blocks_a.empty());
+    CHECK(blocks_a.size() == blocks_b.size());
+    for (std::size_t i = 0; i < blocks_a.size() && i < blocks_b.size(); ++i) {
+        CHECK(blocks_a[i].id == blocks_b[i].id);
+        CHECK(blocks_a[i].biome_id == blocks_b[i].biome_id);
+        CHECK(blocks_a[i].height_m == blocks_b[i].height_m);
+    }
+    const aznora::core::Vec3d locked_landmark{142.5, 4.0, -88.2};
+    for (const auto& block : blocks_a) {
+        CHECK(block.center.horizontal_distance_sq(locked_landmark) > 64.0 * 64.0 * 0.75 * 0.75);
+    }
+
+    const auto roads = first.generate_roads(64.0);
+    CHECK(!roads.empty());
+    for (const auto& road : roads) {
+        const double dx = road.end.x - road.start.x;
+        const double dz = road.end.z - road.start.z;
+        const double t = std::clamp(
+            ((locked_landmark.x - road.start.x) * dx +
+             (locked_landmark.z - road.start.z) * dz) / (dx * dx + dz * dz),
+            0.0, 1.0);
+        const double nearest_x = road.start.x + t * dx;
+        const double nearest_z = road.start.z + t * dz;
+        const double offset_x = locked_landmark.x - nearest_x;
+        const double offset_z = locked_landmark.z - nearest_z;
+        CHECK(offset_x * offset_x + offset_z * offset_z >= 8.0 * 8.0);
+    }
+
+    first.set_viewer({120.0, 4.0, -60.0});
+    second.set_viewer({120.0, 4.0, -60.0});
+    CHECK(first.spawn_agents(aznora::world::CityAgentKind::Pedestrian, 1000, 44) == 1);
+    CHECK(second.spawn_agents(aznora::world::CityAgentKind::Pedestrian, 1000, 44) == 1);
+    first.tick(1.0 / 60.0);
+    second.tick(1.0 / 60.0);
+    CHECK(first.agents().size() == second.agents().size());
+    std::size_t promoted = 0;
+    for (std::size_t i = 0; i < first.agents().size(); ++i) {
+        CHECK(first.agents()[i].id == second.agents()[i].id);
+        CHECK(first.agents()[i].position.x == second.agents()[i].position.x);
+        CHECK(first.agents()[i].position.z == second.agents()[i].position.z);
+        if (first.agents()[i].tier != aznora::world::CitySimTier::Statistical) {
+            ++promoted;
+        }
+    }
+    CHECK(promoted <= first.promotion_budget_per_tick());
+
+    bool rejected_bad_radii = false;
+    try {
+        first.set_tier_radii({100.0, 50.0, 1200.0});
+    } catch (const std::invalid_argument&) {
+        rejected_bad_radii = true;
+    }
+    CHECK(rejected_bad_radii);
 }
 
 void test_gacha_engine_pity_and_determinism() {
@@ -312,12 +572,18 @@ void test_vehicle_kinematics_emp_and_destruction() {
 
 int main() {
     run_test("lwc_floating_origin_and_fixed_point", test_lwc_floating_origin_and_fixed_point);
+    run_test("physics_world_double_precision_and_contacts", test_physics_world_double_precision_and_contacts);
+    run_test("dual_aesthetic_render_contract", test_dual_aesthetic_render_contract);
+    run_test("spatial_interest_membership_and_limits", test_spatial_interest_membership_and_limits);
+    run_test("async_hlod_priority_budget_and_lifecycle", test_async_hlod_priority_budget_and_lifecycle);
+    run_test("hlod_memory_budget_and_world_partition_integration", test_hlod_memory_budget_and_world_partition_integration);
     run_test("deterministic_rng_reproducible", test_deterministic_rng_reproducible);
     run_test("frame_arena_and_fixed_clock", test_frame_arena_and_fixed_clock);
     run_test("job_system_parallel_for", test_job_system_parallel_for);
     run_test("soa_ecs_generational_safety", test_soa_ecs_generational_safety);
     run_test("json_parser_and_hot_reloader", test_json_parser_and_hot_reloader);
     run_test("world_partition_streaming_and_tiers", test_world_partition_streaming_and_tiers);
+    run_test("city_lane_simulation_and_override_aware_generation", test_city_lane_simulation_and_override_aware_generation);
     run_test("gacha_engine_pity_and_determinism", test_gacha_engine_pity_and_determinism);
     run_test("quest_runtime_progression_and_canon", test_quest_runtime_progression_and_canon);
     run_test("sandbox_event_bus_and_wanted_heat", test_sandbox_event_bus_and_wanted_heat);

@@ -34,8 +34,33 @@
           "to_version": { "type": "integer", "minimum": 2 },
           "operation": { "type": "string", "enum": ["add_field_default", "rename_field", "remap_id", "split_inventory_stack", "deprecate_field"] },
           "target_path": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "default_value": {},
+          "new_path": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "id_mapping": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          },
+          "max_stack": { "type": "integer", "minimum": 1 },
           "description": { "type": "string", "minLength": 5, "maxLength": 300 }
-        }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "operation": { "const": "add_field_default" } } },
+            "then": { "required": ["default_value"] }
+          },
+          {
+            "if": { "properties": { "operation": { "const": "rename_field" } } },
+            "then": { "required": ["new_path"] }
+          },
+          {
+            "if": { "properties": { "operation": { "const": "remap_id" } } },
+            "then": { "required": ["id_mapping"] }
+          },
+          {
+            "if": { "properties": { "operation": { "const": "split_inventory_stack" } } },
+            "then": { "required": ["max_stack"] }
+          }
+        ]
       }
     },
     "procedural_endgame": {

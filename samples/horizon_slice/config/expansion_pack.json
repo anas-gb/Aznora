@@ -11,6 +11,7 @@
       "to_version": 2,
       "operation": "add_field_default",
       "target_path": "player.garage.owned_vehicles",
+      "default_value": [],
       "description": "Initialize garage inventory array for v1 saves upgrading to open-world vehicle persistence."
     }
   ],
